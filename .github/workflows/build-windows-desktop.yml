@@ -8,10 +8,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            package.json
+            main.cjs
+            app/src/main/assets/zakary/
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+          cache-dependency-path: package.json
       - name: Copy the original Android app web interface and logic unchanged
         shell: pwsh
         run: |
@@ -26,7 +33,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ZAKARY-GRD-Windows-Matching
-          path: |
-            dist/*.exe
+          path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
