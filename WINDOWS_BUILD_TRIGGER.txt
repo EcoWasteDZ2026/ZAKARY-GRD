@@ -1,0 +1,1 @@
+Build the desktop installer from the unchanged original web assets.
