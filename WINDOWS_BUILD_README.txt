@@ -1,0 +1,1 @@
+Windows desktop packaging uses the original Henkel GRD web assets from app/src/main/assets/zakary. The Android app branch and APK are not modified.
