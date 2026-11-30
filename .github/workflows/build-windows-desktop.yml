@@ -7,27 +7,20 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            package.json
-            main.cjs
-            app/src/main/assets/zakary/
-          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: package.json
-      - name: Copy the original Android app web interface and logic unchanged
+      - name: Download original app files without checking out repository
         shell: pwsh
         run: |
+          $base = "https://raw.githubusercontent.com/EcoWasteDZ2026/ZAKARY-GRD/windows-identical-app"
+          Invoke-WebRequest "$base/package.json" -OutFile package.json
+          Invoke-WebRequest "$base/main.cjs" -OutFile main.cjs
           New-Item -ItemType Directory -Force desktop-app | Out-Null
-          Copy-Item app/src/main/assets/zakary/index.html desktop-app/index.html
-          Copy-Item app/src/main/assets/zakary/app.js desktop-app/app.js
-          Copy-Item app/src/main/assets/zakary/sw.js desktop-app/sw.js
-          Copy-Item app/src/main/assets/zakary/manifest.webmanifest desktop-app/manifest.webmanifest
-          Copy-Item app/src/main/assets/zakary/icon.svg desktop-app/icon.svg
+          $files = @("index.html", "app.js", "sw.js", "manifest.webmanifest", "icon.svg")
+          foreach ($file in $files) {
+            Invoke-WebRequest "$base/app/src/main/assets/zakary/$file" -OutFile "desktop-app/$file"
+          }
       - run: npm install
       - run: npm run dist
       - uses: actions/upload-artifact@v4
