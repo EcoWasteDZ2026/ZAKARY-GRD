@@ -15,9 +15,22 @@
   "build": {
     "appId": "dz.zakary.grd.henkel.desktop",
     "productName": "HENKEL ZAKARY GRD",
-    "directories": { "output": "dist" },
-    "files": ["main.cjs", "desktop-app/**/*"],
-    "win": { "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": true, "perMachine": false, "allowToChangeInstallationDirectory": true }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "desktop-app/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
   }
 }
