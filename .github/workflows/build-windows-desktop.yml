@@ -1,0 +1,32 @@
+name: Build ZAKARY GRD Windows
+on:
+  push:
+    branches: [windows-identical-app]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Copy the original Android app web interface and logic unchanged
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force desktop-app | Out-Null
+          Copy-Item app/src/main/assets/zakary/index.html desktop-app/index.html
+          Copy-Item app/src/main/assets/zakary/app.js desktop-app/app.js
+          Copy-Item app/src/main/assets/zakary/sw.js desktop-app/sw.js
+          Copy-Item app/src/main/assets/zakary/manifest.webmanifest desktop-app/manifest.webmanifest
+          Copy-Item app/src/main/assets/zakary/icon.svg desktop-app/icon.svg
+      - run: npm install
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZAKARY-GRD-Windows-Matching
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
