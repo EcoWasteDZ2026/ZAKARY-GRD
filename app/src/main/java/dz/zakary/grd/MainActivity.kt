@@ -157,7 +157,7 @@ class MainActivity : Activity() {
             "طريقة التعامل / الوجهة" to Pair("Mode de traitement / destination", "Handling method / destination"),
             "الكمية" to Pair("Quantité", "Quantity"),
             "الوحدة" to Pair("Unité", "Unit"),
-            "ملاحظات" to Pair("Notes", "Notes")
+            "ملاحظات" to Pair("Notes", "Notes"),
             "نظام تسيير واسترجاع النفايات الصناعية — مصنع هنكل، ولاية ميلة" to Pair("Système de gestion et de valorisation des déchets industriels — usine Henkel, Mila", "Industrial waste management system — Henkel plant, Mila"),
             "HENKEL MILA • العقود • التتبع • التثمين • التقارير" to Pair("HENKEL MILA • Contrats • Suivi • Valorisation • Rapports", "HENKEL MILA • Contracts • Tracking • Sales • Reports"),
             "＋ تسجيل نفايات جديدة" to Pair("＋ Enregistrer un déchet", "＋ Record new waste"),
