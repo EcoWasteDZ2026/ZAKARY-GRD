@@ -1305,10 +1305,16 @@ AlertDialog.Builder(this).setTitle(tr("تعديل ") + r.type).setView(panel)
     }
 
     private fun backupData() {
+        val spheraJson = JSONArray()
+        spheraEntries.forEach { e -> spheraJson.put(JSONObject().apply {
+            put("id", e.id); put("date", e.date); put("category", e.category); put("item", e.item)
+            put("quantity", e.quantity); put("unit", e.unit); put("handling", e.handling); put("notes", e.notes)
+        }) }
+        val backup = JSONObject().put("schemaVersion", 2).put("records", toJson()).put("spheraEntries", spheraJson)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/json"
             putExtra(Intent.EXTRA_SUBJECT, tr("ZAKARY GRD - نسخة احتياطية"))
-            putExtra(Intent.EXTRA_TEXT, toJson().toString())
+            putExtra(Intent.EXTRA_TEXT, backup.toString(2))
         }
         startActivity(Intent.createChooser(send, tr("حفظ أو مشاركة النسخة الاحتياطية")))
     }
@@ -1320,17 +1326,28 @@ AlertDialog.Builder(this).setTitle(tr("تعديل ") + r.type).setView(panel)
             .setView(input).setNegativeButton(tr("إلغاء"), null)
             .setPositiveButton(tr("استيراد")) { _, _ ->
                 try {
-                    val a = JSONArray(input.text.toString().trim())
+                    val raw = input.text.toString().trim()
+                    val root = try { JSONObject(raw) } catch (_: Exception) { null }
+                    val recordsArray = root?.optJSONArray("records") ?: JSONArray(raw)
                     var added = 0
-                    for (i in 0 until a.length()) {
-                        val o = a.getJSONObject(i)
+                    for (i in 0 until recordsArray.length()) {
+                        val o = recordsArray.getJSONObject(i)
                         val id = normalizeId(o.optString("id", ""))
-                        if (records.none { it.id == id }) {
-                            records.add(readRecord(o, id)); added++
+                        if (records.none { it.id == id }) { records.add(readRecord(o, id)); added++ }
+                    }
+                    val spheraArray = root?.optJSONArray("spheraEntries")
+                    var spheraAdded = 0
+                    if (spheraArray != null) for (i in 0 until spheraArray.length()) {
+                        val o = spheraArray.getJSONObject(i)
+                        val id = normalizeId(o.optString("id", ""))
+                        if (spheraEntries.none { it.id == id }) {
+                            spheraEntries.add(SpheraEntry(id, o.optString("date"), o.optString("category"), o.optString("item"),
+                                o.optDouble("quantity"), o.optString("unit", "kg"), o.optString("handling"), o.optString("notes")))
+                            spheraAdded++
                         }
                     }
-                    persistRecords(); renderRecords(); refreshDashboard(); refreshFinance()
-                    Toast.makeText(this, tr("تم استيراد ") + added + tr(" سجل"), Toast.LENGTH_LONG).show()
+                    persistRecords(); persistSphera(); renderRecords(); renderSphera(); refreshDashboard(); refreshFinance()
+                    Toast.makeText(this, tr("تم استيراد ") + added + tr(" سجل") + " • Sphera: " + spheraAdded, Toast.LENGTH_LONG).show()
                 } catch (_: Exception) {
                     Toast.makeText(this, tr("تعذر قراءة النسخة. تأكد من نسخ JSON كاملًا."), Toast.LENGTH_LONG).show()
                 }
@@ -1403,7 +1420,6 @@ AlertDialog.Builder(this).setTitle(tr("تعديل ") + r.type).setView(panel)
                                     contractItems.clear(); contractItems.addAll(result.second)
                                     persistRecords(); persistContracts()
                     if (spheraResult != null) { spheraEntries.clear(); spheraEntries.addAll(spheraResult); deletedSpheraIds.clear(); persistSphera(); renderSphera() }
-                                    if (spheraResult != null) { spheraEntries.clear(); spheraEntries.addAll(spheraResult); deletedSpheraIds.clear(); persistSphera(); renderSphera() }
                                     if (::typeSpinner.isInitialized) typeSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, types)
                                     renderRecords(); refreshDashboard(); refreshFinance(); refreshContracts()
                                     Toast.makeText(this, tr("تم ربط الهاتف ومزامنة البيانات بنجاح."), Toast.LENGTH_LONG).show()
