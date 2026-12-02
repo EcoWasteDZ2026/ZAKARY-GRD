@@ -1,4 +1,4 @@
-name: Build HENKEL ZAKARY GRD Windows # desktop-app with Sphera
+name: Build HENKEL ZAKARY GRD Windows
 on:
   push:
     branches: [henkel-sphera-preserve-all]
@@ -7,13 +7,22 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout desktop and mobile source
-        uses: actions/checkout@v4
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+      - name: Download desktop app files (avoid non-Windows-compatible legacy filename)
+        shell: pwsh
+        run: |
+          $base = "https://raw.githubusercontent.com/EcoWasteDZ2026/ZAKARY-GRD/henkel-sphera-preserve-all"
+          Invoke-WebRequest "$base/package.json" -OutFile package.json
+          Invoke-WebRequest "$base/main.cjs" -OutFile main.cjs
+          New-Item -ItemType Directory -Force desktop-app | Out-Null
+          foreach ($file in @("index.html", "app.js", "sw.js", "manifest.webmanifest", "icon.svg")) {
+            Invoke-WebRequest "$base/desktop-app/$file" -OutFile "desktop-app/$file"
+          }
+      - name: Check JavaScript syntax
+        run: node --check desktop-app/app.js
       - name: Install dependencies
         run: npm install
       - name: Build Windows installer and portable EXE
@@ -22,7 +31,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HENKEL-ZAKARY-GRD-Windows
-          path: |
-            dist/*.exe
+          path: dist/*.exe
           if-no-files-found: error
           retention-days: 30
