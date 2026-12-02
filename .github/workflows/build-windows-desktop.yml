@@ -1,31 +1,28 @@
-name: Build ZAKARY GRD Windows
+name: Build HENKEL ZAKARY GRD Windows
 on:
   push:
-    branches: [windows-identical-app]
+    branches: [henkel-sphera-preserve-all]
   workflow_dispatch:
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/setup-node@v4
+      - name: Checkout desktop and mobile source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Download original app files without checking out repository
-        shell: pwsh
-        run: |
-          $base = "https://raw.githubusercontent.com/EcoWasteDZ2026/ZAKARY-GRD/windows-identical-app"
-          Invoke-WebRequest "$base/package.json" -OutFile package.json
-          Invoke-WebRequest "$base/main.cjs" -OutFile main.cjs
-          New-Item -ItemType Directory -Force desktop-app | Out-Null
-          $files = @("index.html", "app.js", "sw.js", "manifest.webmanifest", "icon.svg")
-          foreach ($file in $files) {
-            Invoke-WebRequest "$base/app/src/main/assets/zakary/$file" -OutFile "desktop-app/$file"
-          }
-      - run: npm install
-      - run: npm run dist
-      - uses: actions/upload-artifact@v4
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build Windows installer and portable EXE
+        run: npm run dist
+      - name: Upload Windows builds
+        uses: actions/upload-artifact@v4
         with:
-          name: ZAKARY-GRD-Windows-Matching
-          path: dist/*.exe
+          name: HENKEL-ZAKARY-GRD-Windows
+          path: |
+            dist/*.exe
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
