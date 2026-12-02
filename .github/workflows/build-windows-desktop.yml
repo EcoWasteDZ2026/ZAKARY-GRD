@@ -1,4 +1,5 @@
 name: Build HENKEL ZAKARY GRD Windows
+# Rebuild from the latest desktop branch source, including the Sphera unit-total fix.
 on:
   push:
     branches: [henkel-sphera-preserve-all]
