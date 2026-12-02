@@ -141,6 +141,23 @@ class MainActivity : Activity() {
             "ETAT TOTAL SPHERA ESM" to Pair("ETAT TOTAL SPHERA ESM", "ETAT TOTAL SPHERA ESM"),
             "حفظ سجل Sphera" to Pair("Enregistrer l’entrée Sphera", "Save Sphera entry"),
             "تصدير جدول Sphera CSV" to Pair("Exporter le tableau Sphera CSV", "Export Sphera CSV table"),
+            "قسم مستقل لتسجيل كميات النفايات حسب تصنيفات Sphera، مع تحديد طريقة التعامل وحساب الإجماليات." to Pair("Registre indépendant des quantités de déchets selon les catégories Sphera, avec mode de traitement et calcul des totaux.", "Independent register of waste quantities by Sphera category, including handling method and totals."),
+            "ملخص الكميات حسب تصنيف Sphera" to Pair("Résumé des quantités par catégorie Sphera", "Quantities by Sphera category"),
+            "سجلات Sphera" to Pair("Registres Sphera", "Sphera records"),
+            "ملاحظات (اختياري)" to Pair("Notes (facultatif)", "Notes (optional)"),
+            "تحقق من التاريخ واسم المادة والكمية وطريقة التعامل." to Pair("Vérifiez la date, le nom du matériau, la quantité et le mode de traitement.", "Check the date, material name, quantity and handling method."),
+            "تم حفظ سجل Sphera." to Pair("Enregistrement Sphera sauvegardé.", "Sphera entry saved."),
+            "حذف سجل Sphera" to Pair("Supprimer l’entrée Sphera", "Delete Sphera entry"),
+            "هل تريد حذف هذا السجل؟" to Pair("Voulez-vous supprimer cet enregistrement ?", "Do you want to delete this entry?"),
+            "لا توجد سجلات Sphera بعد" to Pair("Aucun enregistrement Sphera pour le moment", "No Sphera entries yet"),
+            "التصنيف" to Pair("Catégorie", "Category"),
+            "إجراء" to Pair("Action", "Action"),
+            "تاريخ" to Pair("Date", "Date"),
+            "اسم النفاية / المادة" to Pair("Nom du déchet / matériau", "Waste / material name"),
+            "طريقة التعامل / الوجهة" to Pair("Mode de traitement / destination", "Handling method / destination"),
+            "الكمية" to Pair("Quantité", "Quantity"),
+            "الوحدة" to Pair("Unité", "Unit"),
+            "ملاحظات" to Pair("Notes", "Notes")
             "نظام تسيير واسترجاع النفايات الصناعية — مصنع هنكل، ولاية ميلة" to Pair("Système de gestion et de valorisation des déchets industriels — usine Henkel, Mila", "Industrial waste management system — Henkel plant, Mila"),
             "HENKEL MILA • العقود • التتبع • التثمين • التقارير" to Pair("HENKEL MILA • Contrats • Suivi • Valorisation • Rapports", "HENKEL MILA • Contracts • Tracking • Sales • Reports"),
             "＋ تسجيل نفايات جديدة" to Pair("＋ Enregistrer un déchet", "＋ Record new waste"),
@@ -1414,7 +1431,6 @@ AlertDialog.Builder(this).setTitle(tr("تعديل ") + r.type).setView(panel)
                                 val result = cloud.sync(records.toList(), contractItems.toList())
                 syncProductionCloud()
                 val spheraResult: List<SpheraEntry>? = try { cloud.syncSphera(spheraEntries.toList(), deletedSpheraIds.toSet()) } catch (_: Exception) { null }
-                                syncProductionCloud()
                                 runOnUiThread {
                                     records.clear(); records.addAll(result.first)
                                     contractItems.clear(); contractItems.addAll(result.second)
