@@ -32,10 +32,26 @@ data class WasteRecord(
     val dispatchReference: String = "", val invoiceNumber: String = "", val invoiceDate: String = "", val paymentStatus: String = "غير محدد", val paymentDate: String = "", val contractReference: String = "NEW CONTRAT 2026", val unitPrice: Double = 0.0, val saleUnit: String = "كغ"
 )
 
+data class SpheraEntry(val id: String, val date: String, val category: String, val item: String, val quantity: Double, val unit: String, val handling: String, val notes: String)
+
 class MainActivity : Activity() {
     private val cloud by lazy { SupabaseClient(this) }
     private val records = mutableListOf<WasteRecord>()
     private val productionByMonth = mutableMapOf<String, Double>()
+    private val spheraEntries = mutableListOf<SpheraEntry>()
+    private val deletedSpheraIds = mutableSetOf<String>()
+    private var editingSpheraId: String? = null
+    private lateinit var spheraPage: LinearLayout
+    private lateinit var spheraCategorySummary: LinearLayout
+    private lateinit var spheraTableHolder: LinearLayout
+    private lateinit var spheraTotalLabel: TextView
+    private lateinit var spheraDateInput: EditText
+    private lateinit var spheraItemInput: EditText
+    private lateinit var spheraQuantityInput: EditText
+    private lateinit var spheraHandlingInput: EditText
+    private lateinit var spheraNotesInput: EditText
+    private lateinit var spheraCategorySpinner: Spinner
+    private lateinit var spheraUnitSpinner: Spinner
     private lateinit var productionInput: EditText
     private var activeContractReference = "NEW CONTRAT 2026"
     private var activeContractCompany = "SNC Groupe EL BADISSIA"
@@ -92,6 +108,7 @@ class MainActivity : Activity() {
         loadRecords()
         loadContracts()
         restoreProduction()
+        loadSphera()
         buildScreen()
         renderRecords()
         showPage("dashboard")
@@ -108,6 +125,22 @@ class MainActivity : Activity() {
             "التقارير والنسخ" to Pair("Rapports et sauvegardes", "Reports & backups"),
             "العقود والأسعار" to Pair("Contrats et tarifs", "Contracts & prices"),
             "الإعدادات" to Pair("Paramètres", "Settings"),
+            "نظام Sphera" to Pair("Système Sphera", "Sphera system"),
+            "Sphera — سفيرا" to Pair("Sphera", "Sphera"),
+            "Production waste" to Pair("Déchets de production", "Production waste"),
+            "Obsolete - Non-Production waste" to Pair("Déchets obsolètes hors production", "Obsolete - Non-Production waste"),
+            "Municipal waste" to Pair("Déchets municipaux", "Municipal waste"),
+            "Construction waste" to Pair("Déchets de construction", "Construction waste"),
+            "HQR" to Pair("HQR", "HQR"),
+            "Reused Waste" to Pair("Déchets réutilisés", "Reused Waste"),
+            "التاريخ" to Pair("Date", "Date"),
+            "اسم النفاية / المادة" to Pair("Nom du déchet / matériau", "Waste / material name"),
+            "الكمية" to Pair("Quantité", "Quantity"),
+            "الوحدة" to Pair("Unité", "Unit"),
+            "طريقة التعامل / الوجهة" to Pair("Mode de traitement / destination", "Handling method / destination"),
+            "ETAT TOTAL SPHERA ESM" to Pair("ETAT TOTAL SPHERA ESM", "ETAT TOTAL SPHERA ESM"),
+            "حفظ سجل Sphera" to Pair("Enregistrer l’entrée Sphera", "Save Sphera entry"),
+            "تصدير جدول Sphera CSV" to Pair("Exporter le tableau Sphera CSV", "Export Sphera CSV table"),
             "نظام تسيير واسترجاع النفايات الصناعية — مصنع هنكل، ولاية ميلة" to Pair("Système de gestion et de valorisation des déchets industriels — usine Henkel, Mila", "Industrial waste management system — Henkel plant, Mila"),
             "HENKEL MILA • العقود • التتبع • التثمين • التقارير" to Pair("HENKEL MILA • Contrats • Suivi • Valorisation • Rapports", "HENKEL MILA • Contracts • Tracking • Sales • Reports"),
             "＋ تسجيل نفايات جديدة" to Pair("＋ Enregistrer un déchet", "＋ Record new waste"),
@@ -521,6 +554,7 @@ class MainActivity : Activity() {
             Triple("مداخيل البيع", "finance", "دج"),
             Triple("التقارير والنسخ", "reports", "⇩"),
             Triple("العقود والأسعار", "contracts", "§"),
+            Triple("نظام Sphera", "sphera", "▣"),
             Triple("الإعدادات", "settings", "⚙")
         ).forEach { item ->
             val b = Button(this).apply {
@@ -634,6 +668,10 @@ class MainActivity : Activity() {
         contractsPage.addView(actionButton("مزامنة العقود") { syncCloud(true) }, matchWrap())
         pages["contracts"] = contractsPage
 
+        spheraPage = newPage("Sphera — سفيرا")
+        buildSpheraPage()
+        pages["sphera"] = spheraPage
+
         settingsPage = newPage("الإعدادات")
         settingsPage.addView(TextView(this).apply { text = tr("اللغة الشخصية للتطبيق"); textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF173650.toInt()) }, matchWrap())
         settingsPage.addView(TextView(this).apply { text = tr("اختر لغة واجهة التطبيق على هذا الجهاز. الاختيار محفوظ بشكل مستقل ولا يغيّر إعدادات بقية المستخدمين."); textSize = 14f; setTextColor(0xFF526575.toInt()); setPadding(0, dp(6), 0, dp(10)) }, matchWrap())
@@ -648,6 +686,171 @@ class MainActivity : Activity() {
 
         refreshDashboard()
         refreshFinance()
+    }
+
+
+    private val spheraCategories = listOf("Production waste", "Obsolete - Non-Production waste", "Municipal waste", "Construction waste", "HQR", "Reused Waste")
+
+    private fun buildSpheraPage() {
+        spheraPage.addView(TextView(this).apply {
+            text = tr("قسم مستقل لتسجيل كميات النفايات حسب تصنيفات Sphera، مع تحديد طريقة التعامل وحساب الإجماليات.")
+            textSize = 14f; setTextColor(0xFF526575.toInt()); setPadding(dp(10), dp(8), dp(10), dp(12))
+        }, matchWrap())
+        spheraDateInput = field(spheraPage, "التاريخ (YYYY-MM-DD)").apply { setText(today()) }
+        spheraCategorySpinner = spinner(spheraPage, spheraCategories)
+        spheraItemInput = field(spheraPage, "اسم النفاية / المادة")
+        spheraQuantityInput = field(spheraPage, "الكمية", true)
+        spheraUnitSpinner = spinner(spheraPage, listOf("kg", "ton", "unit", "litre"))
+        spheraHandlingInput = field(spheraPage, "طريقة التعامل / الوجهة")
+        spheraNotesInput = field(spheraPage, "ملاحظات (اختياري)")
+        spheraPage.addView(actionButton("حفظ سجل Sphera") { saveSpheraEntry() }, matchWrap())
+        spheraPage.addView(actionButton("تصدير جدول Sphera CSV") { shareSpheraCsv() }, matchWrap())
+        spheraCategorySummary = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        spheraPage.addView(TextView(this).apply {
+            text = tr("ملخص الكميات حسب تصنيف Sphera"); textSize = 18f
+            setTypeface(null, Typeface.BOLD); setTextColor(0xFF173650.toInt()); setPadding(0, dp(14), 0, dp(6))
+        }, matchWrap())
+        spheraPage.addView(spheraCategorySummary, matchWrap())
+        spheraTotalLabel = TextView(this).apply {
+            text = tr("ETAT TOTAL SPHERA ESM"); textSize = 17f
+            setTypeface(null, Typeface.BOLD); setTextColor(0xFF247A5A.toInt())
+            setPadding(dp(12), dp(12), dp(12), dp(12)); setBackgroundColor(0xFFE8F5EF.toInt())
+        }
+        spheraPage.addView(spheraTotalLabel, matchWrap())
+        spheraPage.addView(TextView(this).apply {
+            text = tr("سجلات Sphera"); textSize = 18f
+            setTypeface(null, Typeface.BOLD); setTextColor(0xFF173650.toInt()); setPadding(0, dp(14), 0, dp(6))
+        }, matchWrap())
+        spheraTableHolder = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        spheraPage.addView(spheraTableHolder, matchWrap())
+        renderSphera()
+    }
+
+    private fun renderSphera() {
+        if (!::spheraTableHolder.isInitialized) return
+        spheraCategorySummary.removeAllViews()
+        val grouped = spheraEntries.groupBy { it.category }
+        spheraCategories.forEach { category ->
+            val rows = grouped[category].orEmpty()
+            val unitTotals = rows.groupBy { it.unit }.mapValues { pair -> pair.value.sumOf { it.quantity } }
+            val summary = if (unitTotals.isEmpty()) "0" else unitTotals.entries.joinToString(" + ") { fmt(it.value) + " " + it.key }
+            spheraCategorySummary.addView(metric(tr(category), summary), matchWrap())
+        }
+        val grand = spheraEntries.groupBy { it.unit }.entries.joinToString(" + ") { pair ->
+            fmt(pair.value.sumOf { it.quantity }) + " " + pair.key
+        }.ifBlank { "0" }
+        spheraTotalLabel.text = tr("ETAT TOTAL SPHERA ESM") + " — " + grand + "  •  " + spheraEntries.size
+        spheraTableHolder.removeAllViews()
+        val horizontal = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = true }
+        val table = android.widget.TableLayout(this).apply { isStretchAllColumns = false }
+        fun cell(value: String, header: Boolean = false): TextView = TextView(this).apply {
+            text = value; textSize = if (header) 12f else 13f
+            setTypeface(null, if (header) Typeface.BOLD else Typeface.NORMAL)
+            setTextColor(if (header) 0xFFFFFFFF.toInt() else 0xFF243746.toInt())
+            gravity = Gravity.CENTER; minWidth = dp(112)
+            setPadding(dp(8), dp(9), dp(8), dp(9))
+            setBackgroundColor(if (header) 0xFF173650.toInt() else 0xFFF5F8F6.toInt())
+        }
+        val head = android.widget.TableRow(this)
+        listOf("التاريخ", "التصنيف", "اسم النفاية / المادة", "الكمية", "الوحدة", "طريقة التعامل / الوجهة", "ملاحظات", "إجراء").forEach { head.addView(cell(tr(it), true)) }
+        table.addView(head)
+        spheraEntries.sortedByDescending { it.date }.forEach { entry ->
+            val row = android.widget.TableRow(this)
+            row.addView(cell(entry.date)); row.addView(cell(tr(entry.category))); row.addView(cell(entry.item))
+            row.addView(cell(fmt(entry.quantity))); row.addView(cell(entry.unit)); row.addView(cell(entry.handling))
+            row.addView(cell(entry.notes.ifBlank { "—" }))
+            val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), dp(3), dp(3), dp(3)) }
+            actions.addView(actionButton("تعديل") { editSpheraEntry(entry) }, LinearLayout.LayoutParams(dp(88), dp(44)))
+            actions.addView(actionButton("حذف") { deleteSpheraEntry(entry) }, LinearLayout.LayoutParams(dp(88), dp(44)))
+            row.addView(actions); table.addView(row)
+        }
+        if (spheraEntries.isEmpty()) {
+            val empty = android.widget.TableRow(this); empty.addView(cell("لا توجد سجلات Sphera بعد")); table.addView(empty)
+        }
+        horizontal.addView(table); spheraTableHolder.addView(horizontal, matchWrap())
+    }
+
+    private fun saveSpheraEntry() {
+        val date = spheraDateInput.text.toString().trim()
+        val category = untr(spheraCategorySpinner.selectedItem.toString())
+        val item = spheraItemInput.text.toString().trim()
+        val quantity = number(spheraQuantityInput)
+        val unit = spheraUnitSpinner.selectedItem.toString()
+        val handling = spheraHandlingInput.text.toString().trim()
+        if (!isValidIsoDate(date) || item.isBlank() || quantity == null || quantity <= 0 || handling.isBlank()) {
+            Toast.makeText(this, tr("تحقق من التاريخ واسم المادة والكمية وطريقة التعامل."), Toast.LENGTH_LONG).show(); return
+        }
+        val id = editingSpheraId ?: UUID.randomUUID().toString()
+        val entry = SpheraEntry(id, date, category, item, quantity, unit, handling, spheraNotesInput.text.toString().trim())
+        val index = spheraEntries.indexOfFirst { it.id == id }
+        if (index >= 0) spheraEntries[index] = entry else spheraEntries.add(0, entry)
+        editingSpheraId = null; persistSphera(); clearSpheraForm(); renderSphera()
+        if (cloud.connected()) syncCloud(false)
+        Toast.makeText(this, tr("تم حفظ سجل Sphera."), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun editSpheraEntry(entry: SpheraEntry) {
+        editingSpheraId = entry.id
+        spheraDateInput.setText(entry.date)
+        spheraCategorySpinner.setSelection(spheraCategories.indexOf(entry.category).coerceAtLeast(0))
+        spheraItemInput.setText(entry.item); spheraQuantityInput.setText(fmt(entry.quantity))
+        spheraUnitSpinner.setSelection((0 until spheraUnitSpinner.count).firstOrNull { spheraUnitSpinner.getItemAtPosition(it).toString() == entry.unit } ?: 0)
+        spheraHandlingInput.setText(entry.handling); spheraNotesInput.setText(entry.notes)
+    }
+
+    private fun deleteSpheraEntry(entry: SpheraEntry) {
+        AlertDialog.Builder(this).setTitle(tr("حذف سجل Sphera")).setMessage(tr("هل تريد حذف هذا السجل؟"))
+            .setNegativeButton(tr("إلغاء"), null)
+            .setPositiveButton(tr("حذف")) { _, _ ->
+                spheraEntries.removeAll { it.id == entry.id }; deletedSpheraIds.add(entry.id)
+                persistSphera(); renderSphera()
+                if (cloud.connected()) syncCloud(false)
+            }.show()
+    }
+
+    private fun clearSpheraForm() {
+        editingSpheraId = null; spheraDateInput.setText(today()); spheraCategorySpinner.setSelection(0)
+        spheraItemInput.setText(""); spheraQuantityInput.setText(""); spheraUnitSpinner.setSelection(0)
+        spheraHandlingInput.setText(""); spheraNotesInput.setText("")
+    }
+
+    private fun persistSphera() {
+        val array = JSONArray()
+        spheraEntries.forEach { e -> array.put(JSONObject().apply {
+            put("id", e.id); put("date", e.date); put("category", e.category); put("item", e.item)
+            put("quantity", e.quantity); put("unit", e.unit); put("handling", e.handling); put("notes", e.notes)
+        }) }
+        getSharedPreferences("henkel_sphera", MODE_PRIVATE).edit()
+            .putString("entries", array.toString()).putStringSet("deleted_ids", deletedSpheraIds).apply()
+    }
+
+    private fun loadSphera() {
+        val prefs = getSharedPreferences("henkel_sphera", MODE_PRIVATE)
+        deletedSpheraIds.addAll(prefs.getStringSet("deleted_ids", emptySet()) ?: emptySet())
+        try {
+            val array = JSONArray(prefs.getString("entries", "[]") ?: "[]")
+            for (i in 0 until array.length()) {
+                val o = array.getJSONObject(i)
+                spheraEntries.add(SpheraEntry(o.optString("id"), o.optString("date"), o.optString("category"),
+                    o.optString("item"), o.optDouble("quantity"), o.optString("unit", "kg"),
+                    o.optString("handling"), o.optString("notes")))
+            }
+        } catch (_: Exception) { spheraEntries.clear() }
+    }
+
+    private fun shareSpheraCsv() {
+        val csv = buildString {
+            append("Date,Category,Waste_Item,Quantity,Unit,Handling_Method,Notes\n")
+            spheraEntries.forEach { e ->
+                append(listOf(e.date, e.category, e.item, fmt(e.quantity), e.unit, e.handling, e.notes)
+                    .joinToString(",") { "\"" + it.replace("\"", "\"\"") + "\"" })
+                append("\n")
+            }
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"; putExtra(Intent.EXTRA_SUBJECT, "HENKEL Sphera ESM"); putExtra(Intent.EXTRA_TEXT, csv)
+        }
+        startActivity(Intent.createChooser(send, tr("تصدير جدول Sphera CSV")))
     }
 
     private fun newPage(title: String): LinearLayout {
@@ -686,6 +889,7 @@ class MainActivity : Activity() {
         if (name == "finance") refreshFinance()
         if (name == "reports") Unit
         if (name == "contracts") refreshContracts()
+        if (name == "sphera") renderSphera()
     }
 
     private fun field(parent: LinearLayout, hintText: String, numeric: Boolean = false): EditText {
@@ -1191,11 +1395,15 @@ AlertDialog.Builder(this).setTitle(tr("تعديل ") + r.type).setView(panel)
                             try {
                                 cloud.signIn(u, k, e, pw)
                                 val result = cloud.sync(records.toList(), contractItems.toList())
+                syncProductionCloud()
+                val spheraResult: List<SpheraEntry>? = try { cloud.syncSphera(spheraEntries.toList(), deletedSpheraIds.toSet()) } catch (_: Exception) { null }
                                 syncProductionCloud()
                                 runOnUiThread {
                                     records.clear(); records.addAll(result.first)
                                     contractItems.clear(); contractItems.addAll(result.second)
                                     persistRecords(); persistContracts()
+                    if (spheraResult != null) { spheraEntries.clear(); spheraEntries.addAll(spheraResult); deletedSpheraIds.clear(); persistSphera(); renderSphera() }
+                                    if (spheraResult != null) { spheraEntries.clear(); spheraEntries.addAll(spheraResult); deletedSpheraIds.clear(); persistSphera(); renderSphera() }
                                     if (::typeSpinner.isInitialized) typeSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, types)
                                     renderRecords(); refreshDashboard(); refreshFinance(); refreshContracts()
                                     Toast.makeText(this, tr("تم ربط الهاتف ومزامنة البيانات بنجاح."), Toast.LENGTH_LONG).show()
@@ -1219,10 +1427,12 @@ AlertDialog.Builder(this).setTitle(tr("تعديل ") + r.type).setView(panel)
             try {
                 val result = cloud.sync(records.toList(), contractItems.toList())
                 syncProductionCloud()
+                val spheraResult: List<SpheraEntry>? = try { cloud.syncSphera(spheraEntries.toList(), deletedSpheraIds.toSet()) } catch (_: Exception) { null }
                 runOnUiThread {
                     records.clear(); records.addAll(result.first)
                     contractItems.clear(); contractItems.addAll(result.second)
                     persistRecords(); persistContracts()
+                    if (spheraResult != null) { spheraEntries.clear(); spheraEntries.addAll(spheraResult); deletedSpheraIds.clear(); persistSphera(); renderSphera() }
                     if (::typeSpinner.isInitialized) typeSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, types)
                     renderRecords(); refreshDashboard(); refreshFinance(); refreshContracts()
                     if (showMessage) Toast.makeText(this, tr("تمت المزامنة بين الهاتف والحاسوب."), Toast.LENGTH_LONG).show()
