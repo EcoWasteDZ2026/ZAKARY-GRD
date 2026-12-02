@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - henkel-apk-build
-      - henkel-sphera-preserve-all
     paths-ignore:
       - 'docs/download/**'
 
