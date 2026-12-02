@@ -7,6 +7,7 @@ on:
     branches:
       - henkel-apk-build
       - nov17-henkel-correction
+      - nov17-henkel-sphera-full
     paths-ignore:
       - 'docs/download/**'
 
