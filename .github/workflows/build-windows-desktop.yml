@@ -1,4 +1,4 @@
-name: Build HENKEL ZAKARY GRD Windows
+name: Build HENKEL ZAKARY GRD Windows # desktop-app with Sphera
 on:
   push:
     branches: [henkel-sphera-preserve-all]
