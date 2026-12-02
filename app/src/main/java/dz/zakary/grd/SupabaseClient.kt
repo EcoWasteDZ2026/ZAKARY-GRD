@@ -138,6 +138,32 @@ class SupabaseClient(context: Context) {
         return Pair(merged.values.toList(), mergedContracts)
     }
 
+
+    @Synchronized fun syncSphera(localEntries: List<SpheraEntry>, deletedIds: Set<String>): List<SpheraEntry> {
+        refreshSession()
+        val base = endpoint() + "/rest/v1/"
+        val uid = prefs.getString("user_id", "") ?: throw IllegalStateException("جلسة المستخدم غير صالحة.")
+        val payload = JSONArray()
+        localEntries.forEach { e ->
+            payload.put(JSONObject().put("id", e.id).put("user_id", uid)
+                .put("event_date", e.date).put("category", e.category).put("waste_item", e.item)
+                .put("quantity", e.quantity).put("unit", e.unit).put("handling_method", e.handling)
+                .put("notes", e.notes))
+        }
+        if (payload.length() > 0) call(base + "sfera_entries?on_conflict=id", "POST", payload.toString(), true, "resolution=merge-duplicates,return=minimal")
+        val safeIds = deletedIds.filter { it.matches(Regex("[0-9a-fA-F-]{36}")) }
+        if (safeIds.isNotEmpty()) call(base + "sfera_entries?id=in.(" + safeIds.joinToString(",") + ")", "DELETE", null, true, "return=minimal")
+        val remote = JSONArray(call(base + "sfera_entries?select=*&order=event_date.desc", "GET", null))
+        val result = mutableListOf<SpheraEntry>()
+        for (i in 0 until remote.length()) {
+            val o = remote.getJSONObject(i)
+            result.add(SpheraEntry(o.optString("id"), o.optString("event_date"), o.optString("category"),
+                o.optString("waste_item"), o.optDouble("quantity"), o.optString("unit", "kg"),
+                o.optString("handling_method"), o.optString("notes")))
+        }
+        return result
+    }
+
     @Synchronized fun saveProduction(month: String, quantityKg: Double) {
         refreshSession()
         val uid = prefs.getString("user_id", "") ?: throw IllegalStateException("جلسة المستخدم غير صالحة.")
