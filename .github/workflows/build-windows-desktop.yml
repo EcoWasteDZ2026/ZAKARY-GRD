@@ -20,7 +20,7 @@ jobs:
           Invoke-WebRequest "$base/package.json" -OutFile package.json
           Invoke-WebRequest "$base/main.cjs" -OutFile main.cjs
           New-Item -ItemType Directory -Force desktop-app | Out-Null
-          foreach ($file in @("index.html", "app.js", "sw.js", "manifest.webmanifest", "icon.svg")) {
+          foreach ($file in @("index.html", "app.js", "i18n.js", "sw.js", "manifest.webmanifest", "icon.svg")) {
             Invoke-WebRequest "$base/desktop-app/$file" -OutFile "desktop-app/$file"
           }
       - name: Check JavaScript syntax
