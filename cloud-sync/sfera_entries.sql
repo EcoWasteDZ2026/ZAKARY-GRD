@@ -31,3 +31,11 @@ using (auth.uid() = user_id)
 with check (auth.uid() = user_id);
 create index if not exists sfera_entries_user_date_idx
 on public.sfera_entries(user_id, event_date desc);
+
+
+-- Include Sphera changes in the same protected audit trail as the other registers.
+-- Run cloud-sync/schema.sql first so public.log_henkel_change() exists.
+drop trigger if exists audit_sfera_entries on public.sfera_entries;
+create trigger audit_sfera_entries
+after insert or update or delete on public.sfera_entries
+for each row execute function public.log_henkel_change();
