@@ -1,12 +1,16 @@
 name: Build HENKEL ZAKARY GRD Windows
-# Build both supported Windows CPU architectures and validate every startup script.
 on:
   push:
     branches: [henkel-sphera-preserve-all]
   workflow_dispatch:
 jobs:
   build:
+    name: Windows ${{ matrix.arch }} build
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, ia32]
     steps:
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -37,11 +41,12 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build Windows installer and portable EXE
-        run: npm run dist
+        shell: pwsh
+        run: npm run dist -- --${{ matrix.arch }}
       - name: Upload Windows builds
         uses: actions/upload-artifact@v4
         with:
-          name: HENKEL-ZAKARY-GRD-Windows-Diagnostic
+          name: HENKEL-ZAKARY-GRD-Windows-${{ matrix.arch }}
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 30
