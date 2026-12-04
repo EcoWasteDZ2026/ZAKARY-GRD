@@ -1,12 +1,12 @@
 {
   "name": "zakary-grd-windows",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "HENKEL ALGERIE - ZAKARY GRD desktop application",
   "main": "main.cjs",
   "author": "ZAKARY GRD",
   "license": "UNLICENSED",
   "scripts": {
-    "dist": "electron-builder --win nsis portable --x64 --ia32"
+    "dist": "electron-builder --win nsis portable"
   },
   "devDependencies": {
     "electron": "22.3.27",
