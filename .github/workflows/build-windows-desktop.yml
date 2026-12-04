@@ -1,6 +1,5 @@
 name: Build HENKEL ZAKARY GRD Windows
-# Compatibility build: Electron 22 supports legacy Windows 7/8.1 and both x64/ia32.
-# Rebuild from the latest desktop branch source, including Sphera unit-total fixes.
+# Build both supported Windows CPU architectures and validate every startup script.
 on:
   push:
     branches: [henkel-sphera-preserve-all]
@@ -13,7 +12,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Download desktop app files (avoid non-Windows-compatible legacy filename)
+      - name: Download desktop app files
         shell: pwsh
         run: |
           $base = "https://raw.githubusercontent.com/EcoWasteDZ2026/ZAKARY-GRD/henkel-sphera-preserve-all"
@@ -23,8 +22,18 @@ jobs:
           foreach ($file in @("index.html", "app.js", "i18n.js", "sw.js", "manifest.webmanifest", "icon.svg")) {
             Invoke-WebRequest "$base/desktop-app/$file" -OutFile "desktop-app/$file"
           }
-      - name: Check JavaScript syntax
-        run: node --check desktop-app/app.js
+      - name: Check all JavaScript files
+        shell: pwsh
+        run: |
+          node --check main.cjs
+          node --check desktop-app/app.js
+          node --check desktop-app/i18n.js
+      - name: Verify required desktop files
+        shell: pwsh
+        run: |
+          foreach ($file in @("index.html", "app.js", "i18n.js", "sw.js", "manifest.webmanifest", "icon.svg")) {
+            if (!(Test-Path "desktop-app/$file")) { throw "Missing required file: $file" }
+          }
       - name: Install dependencies
         run: npm install
       - name: Build Windows installer and portable EXE
@@ -32,7 +41,7 @@ jobs:
       - name: Upload Windows builds
         uses: actions/upload-artifact@v4
         with:
-          name: HENKEL-ZAKARY-GRD-Windows-Compatibility
+          name: HENKEL-ZAKARY-GRD-Windows-Diagnostic
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 30
