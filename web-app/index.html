@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="theme-color" content="#155b3b"><link rel="manifest" href="./manifest.webmanifest"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HENKEL ZAKARY GRD — نسخة تجريبية</title>
+<style>
+:root{--navy:#153b54;--green:#168653;--mint:#e5f0ec;--bg:#f1f5f4;--ink:#18394d;--muted:#6e7f86;--line:#d9e2df;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Tahoma,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:white;padding:22px 5%;display:flex;align-items:center;gap:18px;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}.logo{width:66px;height:66px;border-radius:15px;object-fit:cover;background:white}.brand h1{font-size:22px;margin:0 0 7px}.brand p{margin:0;color:#d6e7e4;font-size:13px;line-height:1.7}
+header .loc{font-size:18px;font-weight:bold}
+main{max-width:1250px;margin:auto;padding:18px}
+.toolbar{background:#dfe9e7;padding:12px;display:flex;gap:9px;flex-wrap:wrap;justify-content:center;border-radius:8px;margin-bottom:20px}
+button,.btn{border:0;padding:12px 16px;border-radius:6px;background:#d5ddda;color:#18394d;font-size:15px;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(.96)}button.active{background:var(--navy);color:white}.primary{background:var(--green);color:white}.soft{background:#e2efeb}.danger{background:#f7e5e3;color:#a33}
+h2{font-size:27px;margin:12px 0 18px;color:var(--navy)}h3{font-size:19px;margin:20px 0 12px}
+.panel{background:white;border-radius:9px;padding:18px;margin:14px 0;box-shadow:0 2px 10px #18394d0b}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:13px}
+.stat{background:white;padding:18px;border-radius:8px;border-bottom:4px solid #cbded7}.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;color:var(--green);margin-top:10px}
+label{display:block;font-size:14px;color:#66777e;margin:10px 0 6px}input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:5px;background:#fff;font:inherit;color:#18394d}textarea{min-height:75px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;background:white;min-width:650px}th,td{border:1px solid var(--line);padding:11px;text-align:right;font-size:14px}th{background:#e4eeeb;color:#23465a}
+.tablewrap{overflow:auto;border-radius:8px}.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#e4f2e9;color:#19754b;font-size:12px}
+.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.hint{color:var(--muted);font-size:13px;line-height:1.8}
+.section-title{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.category{border-right:5px solid #a9c3e0}.category:nth-of-type(2){border-color:#b7d9a6}.category:nth-of-type(3){border-color:#d9c7dc}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}.modalbox{background:white;width:min(650px,100%);max-height:90vh;overflow:auto;padding:22px;border-radius:10px}
+footer{text-align:center;color:#75858a;padding:24px;font-size:12px}
+@media(max-width:600px){header{padding:15px}main{padding:10px}.brand h1{font-size:18px}.logo{width:52px;height:52px}h2{font-size:23px}.toolbar button{flex:1 1 42%;font-size:13px;padding:11px 6px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><img class="logo" src="zakary-logo.png" onerror="this.style.display='none'" alt="ZAKARY GRD"><div><h1>HENKEL ZAKARY GRD</h1><p>نظام تسيير واسترجاع النفايات الصناعية — مصنع هنكل، شلغوم العيد<br>HENKEL CHELGHOUM EL AID • العقود • التتبع • التثمين • التقارير</p></div></div>
+ <div class="loc">شلغوم العيد</div>
+</header>
+<main>
+<div class="toolbar" id="nav">
+<button class="active" data-page="home">لوحة القيادة</button><button data-page="register">تسجيل نفايات</button><button data-page="records">السجلات</button><button data-page="sales">مداخيل البيع</button><button data-page="contracts">العقود والأسعار</button><button data-page="sphera">نظام Sphera</button><button data-page="settings">الإعدادات</button>
+</div>
+
+<section id="home" class="page">
+<h2>لوحة القيادة</h2>
+<div class="grid">
+<div class="stat"><small>إجمالي الكميات المسجلة</small><strong id="totalQty">0.00 كغ</strong></div>
+<div class="stat"><small>إجمالي مداخيل البيع</small><strong id="totalRevenue">0.00 دج</strong></div>
+<div class="stat"><small>عدد عمليات البيع</small><strong id="totalOps">0</strong></div>
+<div class="stat"><small>العقود المسجلة</small><strong id="totalContracts">1</strong></div>
+</div>
+<div class="panel"><h3>ملخص حسب نوع النفاية</h3><div class="tablewrap"><table><thead><tr><th>نوع النفاية</th><th>الكمية المباعة</th><th>مداخيل البيع</th></tr></thead><tbody id="homeSummary"></tbody></table></div></div>
+</section>
+
+<section id="register" class="page hidden">
+<h2>تسجيل عملية نفايات</h2>
+<div class="panel"><div class="formgrid">
+<div><label>تاريخ العملية</label><input id="date" type="date"></div>
+<div><label>العقد المعتمد لهذه العملية</label><select id="regContract"></select></div>
+<div><label>نوع النفاية</label><select id="wasteSelect"></select></div>
+<div><label>الكمية الإجمالية بالكيلوغرام / الوحدة</label><input id="qty" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div><label>سعر الوحدة حسب العقد (دج)</label><input id="unitPrice" type="number" step="0.01" readonly></div>
+<div><label>إجمالي المبلغ (دج)</label><input id="amount" readonly value="0.00"></div>
+<div><label>طريقة البيع</label><select id="saleMethod"><option>بيع مباشر</option><option>بيع حسب العقد</option></select></div>
+<div><label>الجهة المستقبلة / المشتري</label><input id="buyer" value="SNC Groupe EL BADISSIA"></div>
+<div><label>رقم الفاتورة</label><input id="invoice" placeholder="رقم الفاتورة"></div>
+<div><label>تاريخ الفاتورة</label><input id="invoiceDate" type="date"></div>
+<div><label>مرجع وصل الخروج / أمر الخروج</label><input id="exitRef" placeholder="مرجع الوصل"></div>
+<div><label>تاريخ الدفع</label><input id="paymentDate" type="date"></div>
+</div>
+<label>ملاحظات (اختياري)</label><textarea id="notes" placeholder="ملاحظات حول العملية..."></textarea>
+<div class="actions"><button class="primary" id="saveRecord">حفظ العملية</button><button id="clearRecord">مسح الحقول</button></div>
+<p class="hint">يُحتسب المبلغ آلياً حسب سعر النفاية في العقد المحدد. لا يُسجل السعر على أنه مدفوع إلا بعد إدخال تاريخ الدفع.</p>
+</div></section>
+
+<section id="records" class="page hidden">
+<h2>سجل العمليات</h2><div class="panel">
+<div class="formgrid"><div><label>بحث حسب النوع أو القسم أو التاريخ أو رقم الفاتورة</label><input id="searchRecords" placeholder="اكتب كلمة للبحث..."></div><div><label>حالة الدفع</label><select id="filterPayment"><option value="">الكل</option><option>مدفوع</option><option>غير مدفوع</option></select></div></div>
+<div class="actions"><button class="soft" id="refreshRecords">بحث / تحديث السجل</button><button id="cancelSearch">إلغاء البحث</button></div>
+<div class="tablewrap" style="margin-top:15px"><table><thead><tr><th>التاريخ</th><th>نوع النفاية</th><th>الكمية</th><th>العقد</th><th>سعر الوحدة</th><th>المبلغ</th><th>الفاتورة</th><th>الحالة</th><th>ملاحظة</th></tr></thead><tbody id="recordsBody"></tbody></table></div></div></section>
+
+<section id="sales" class="page hidden">
+<h2>مداخيل البيع</h2><div class="grid"><div class="stat"><small>إجمالي مداخيل البيع</small><strong id="salesTotal">0.00 دج</strong></div><div class="stat"><small>عدد عمليات البيع</small><strong id="salesCount">0</strong></div></div>
+<div class="panel"><h3>تفصيل المداخيل حسب نوع النفاية</h3><div class="tablewrap"><table><thead><tr><th>نوع النفاية</th><th>الكمية المباعة</th><th>المداخيل (دج)</th></tr></thead><tbody id="salesBody"></tbody></table></div><div class="actions"><button class="primary" id="exportSales">تصدير تقرير CSV</button><button class="soft" data-goto="register">+ تسجيل نفايات جديدة</button><button data-goto="records">عرض السجلات</button></div></div>
+</section>
+
+<section id="contracts" class="page hidden">
+<h2>العقود والأسعار</h2><div class="panel">
+<div class="section-title"><div><span class="tag" id="contractCount">عدد العقود: 1</span> <span class="tag" id="lineCount">عدد البنود: 6</span></div><button class="primary" id="manageContracts">فتح نافذة إدارة العقود</button></div>
+<div class="actions"><button id="newContract">إنشاء عقد جديد</button><button id="editPrices">تعديل أسعار البنود</button><button id="addLine">إضافة بند تعاقدي</button><button id="showTerms">عرض شروط العقد</button></div>
+<h3>العقود المسجلة</h3><div class="tablewrap"><table><thead><tr><th>اسم العقد</th><th>الشركة</th><th>تاريخ البداية</th><th>الحالة</th><th>عدد البنود</th></tr></thead><tbody id="contractsBody"></tbody></table></div>
+<h3>قائمة البنود والأسعار — العقد المحدد</h3><div class="tablewrap"><table><thead><tr><th>نوع النفاية</th><th>السعر</th><th>الوحدة</th><th>ملاحظة</th></tr></thead><tbody id="pricesBody"></tbody></table></div>
+<p class="hint">الأسعار الابتدائية أدناه من العقد NEW CONTRAT 2026 المرفق. يمكن تعديلها أو إضافة عقد آخر. أي تعديل مستقبلي لا يغيّر أسعار العمليات السابقة المحفوظة.</p>
+</div></section>
+
+<section id="sphera" class="page hidden">
+<h2>نظام Sphera</h2><p class="hint">قسم مستقل لتسجيل كميات النفايات حسب تصنيفات Sphera، مع جداول منفصلة وإجماليات تلقائية.</p>
+<div class="panel"><h3>تسجيل بيانات Sphera</h3><div class="formgrid">
+<div><label>التاريخ</label><input id="spDate" type="date"></div><div><label>تصنيف Sphera</label><select id="spCategory"></select></div><div><label>اسم النفاية / المادة</label><input id="spWaste" placeholder="اسم النفاية"></div><div><label>الكمية</label><input id="spQty" type="number" min="0" step=".01" placeholder="0.00"></div><div><label>الوحدة</label><select id="spUnit"><option>kg</option><option>ton</option><option>unit</option><option>m³</option></select></div><div><label>طريقة التعامل / التثمين</label><input id="spMethod" placeholder="Recycling / Reused material..."></div></div><label>ملاحظات</label><textarea id="spNotes"></textarea><div class="actions"><button class="primary" id="saveSphera">حفظ سجل Sphera</button><button id="exportSphera">تصدير جدول Sphera CSV</button></div></div>
+<div class="grid" id="spStats"></div>
+<div id="spTables"></div>
+<div class="panel"><h3>ETAT TOTAL SPHERA ESM</h3><div class="grid" id="spTotal"></div></div>
+</section>
+
+<section id="settings" class="page hidden"><h2>الإعدادات</h2><div class="panel"><h3>اللغة الشخصية للتطبيق</h3><select id="language"><option>العربية</option><option>Français</option><option>English</option></select><button class="soft" style="margin-top:10px" id="saveLanguage">حفظ اللغة المختارة</button><h3>إعدادات إضافية</h3><div class="actions"><button id="backup">النسخ الاحتياطي واسترجاع البيانات</button><button id="syncInfo">إعدادات المزامنة</button><button id="about">حول التطبيق</button></div><p class="hint" id="settingsMsg">هذه نسخة تجريبية تعمل داخل المتصفح وتحفظ بياناتها محلياً على الجهاز الحالي.</p></div></section>
+</main>
+<footer>HENKEL ZAKARY GRD • نسخة تجريبية أولية للمعاينة — البيانات تحفظ محلياً في هذا المتصفح</footer>
+<div id="modal" class="modal hidden"><div class="modalbox"><div class="section-title"><h3 id="modalTitle">إدارة العقود</h3><button id="closeModal">✕</button></div><div id="modalContent"></div></div></div>
+<script>
+const initialContract={id:1,name:"NEW CONTRAT 2026",company:"SNC Groupe EL BADISSIA",start:"2026-08-08",status:"نشط",terms:"مدة العقد: 12 شهراً، والتجديد بملحق موقع من الطرفين. الفوترة نهاية كل شهر، والدفع خلال 10 أيام من استلام الفاتورة. الأسعار ثابتة طوال مدة العقد.",lines:[
+{name:"صناديق كرتونية ونفايات الورق",price:2.40,unit:"دج/كغ",note:"Caisses Cartons et déchets de papiers"},
+{name:"الأغلفة البلاستيكية (المطاطية وأغلفة التغليف)",price:5.40,unit:"دج/كغ",note:"Film Plastique (étirable, houssage)"},
+{name:"أكياس Big Bags",price:4.80,unit:"دج/كغ",note:"Big Bags"},
+{name:"براميل معدنية",price:216,unit:"دج/وحدة",note:"Fûts Métalliques"},
+{name:"نفايات المنصات الخشبية وبقايا الخشب",price:2.50,unit:"دج/كغ",note:"Déchet palettes en bois / débris de bois"},
+{name:"أغلفة وأكياس PE ملوثة وغير قابلة للاسترجاع",price:0,unit:"حسب الكمية",note:"إزالة مجانية حسب العقد"}
+]};
+const cats=["Production waste","Obsolete – Non-Production","Municipal waste","Wastewater related Waste","Construction waste","HQR","Reused Waste","Reuse material","Material for High-Quality Outbound Recycling","Communal Waste"];
+const spSeed=[
+["Reused Waste","Pallet conforme","Wood","No","Reused material"],
+["Material for High-Quality Outbound Recycling","Carton","Paper and Cardboard","No","High-Quality Outbound Recycling"],
+["Municipal waste","Canteen Waste","Communal Waste","No","Other recovery"],
+["Construction waste","Construction waste","Concrete, bricks, tiles and ceramics","No","Landfill"],
+["Construction waste","Metallic Waste","Metals (and their alloys)","No","Recycling"],
+["Production waste","Packaging Film","Plastic Waste","No","Recycling"],
+["Production waste","Plastic Big Bag","Plastic Waste","No","Recycling"],
+["Production waste","Metal Barrel","Mixed/Contaminated Packaging","No","Incineration with energy recovery"],
+["Production waste","Wood Pallet Waste","Wood","No","Recycling"],
+["Production waste","Laboratory waste","Chemical Waste","No","Incineration with energy recovery"],
+["Production waste","Contaminated PPE waste","Chemical Waste","No","Incineration with energy recovery"],
+["Obsolete – Non-Production","Old Product","Chemical Waste","Yes","Incineration with energy recovery"]
+];
+let state=JSON.parse(localStorage.getItem("zakaryDemo")||"null")||{contracts:[initialContract],records:[],sphera:[]};
+const $=id=>document.getElementById(id), fmt=n=>Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function persist(){localStorage.setItem("zakaryDemo",JSON.stringify(state));renderAll()}
+function activeContract(){return state.contracts[0]}
+function go(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hidden",p.id!==page));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));renderAll();window.scrollTo(0,0)}
+$("nav").addEventListener("click",e=>{let b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)});
+document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>go(b.dataset.goto));
+function renderAll(){renderContracts();renderRecords();renderSales();renderHome();renderSphera();populateReg()}
+function renderHome(){let q=state.records.reduce((a,r)=>a+ +r.qty,0),rev=state.records.reduce((a,r)=>a+ +r.amount,0);$("totalQty").textContent=fmt(q)+" كغ";$("totalRevenue").textContent=fmt(rev)+" دج";$("totalOps").textContent=state.records.length;$("totalContracts").textContent=state.contracts.length;let map={};state.records.forEach(r=>{map[r.waste]??={q:0,a:0};map[r.waste].q+=+r.qty;map[r.waste].a+=+r.amount});$("homeSummary").innerHTML=Object.entries(map).map(([n,v])=>`<tr><td>${n}</td><td>${fmt(v.q)}</td><td>${fmt(v.a)} دج</td></tr>`).join("")||'<tr><td colspan="3">لا توجد عمليات مسجلة بعد.</td></tr>'}
+function renderContracts(){let c=activeContract();$("contractCount").textContent="عدد العقود: "+state.contracts.length;$("lineCount").textContent="عدد البنود: "+c.lines.length;$("contractsBody").innerHTML=state.contracts.map(x=>`<tr><td>${x.name}</td><td>${x.company}</td><td>${x.start||"—"}</td><td><span class="tag">${x.status||"نشط"}</span></td><td>${x.lines.length}</td></tr>`).join("");$("pricesBody").innerHTML=c.lines.map(l=>`<tr><td>${l.name}</td><td>${fmt(l.price)} دج</td><td>${l.unit}</td><td>${l.note||""}</td></tr>`).join("")}
+function populateReg(){let c=activeContract();$("regContract").innerHTML=state.contracts.map((x,i)=>`<option value="${i}">${x.name}</option>`).join("");let idx=+$("regContract").value||0;let lines=state.contracts[idx].lines;$("wasteSelect").innerHTML=lines.map((l,i)=>`<option value="${i}">${l.name}</option>`).join("");updateAmount()}
+function updateAmount(){let c=state.contracts[+$("regContract").value||0],l=c?.lines[+$("wasteSelect").value||0];$("unitPrice").value=l?.price??0;$("amount").value=fmt((+$("qty").value||0)*(l?.price||0))}
+$("regContract").onchange=populateReg;$("wasteSelect").onchange=updateAmount;$("qty").oninput=updateAmount;
+$("date").value=new Date().toISOString().slice(0,10);$("spDate").value=$("date").value;
+$("saveRecord").onclick=()=>{let c=state.contracts[+$("regContract").value||0],l=c.lines[+$("wasteSelect").value||0],q=+$("qty").value;if(!(q>0))return alert("أدخل كمية صحيحة");state.records.unshift({date:$("date").value,contract:c.name,waste:l.name,qty:q,price:l.price,unit:l.unit,amount:q*l.price,method:$("saleMethod").value,buyer:$("buyer").value,invoice:$("invoice").value,invoiceDate:$("invoiceDate").value,exitRef:$("exitRef").value,paymentDate:$("paymentDate").value,notes:$("notes").value});persist();alert("تم حفظ العملية");go("records")};
+$("clearRecord").onclick=()=>["qty","invoice","invoiceDate","exitRef","paymentDate","notes"].forEach(id=>$(id).value="");
+function renderRecords(){let s=($("searchRecords")?.value||"").toLowerCase(),f=$("filterPayment")?.value||"";let a=state.records.filter(r=>(!s||JSON.stringify(r).toLowerCase().includes(s))&&(!f||(f==="مدفوع"?!!r.paymentDate:!r.paymentDate)));$("recordsBody").innerHTML=a.map(r=>`<tr><td>${r.date}</td><td>${r.waste}</td><td>${fmt(r.qty)} ${r.unit.includes("وحدة")?"وحدة":"كغ"}</td><td>${r.contract}</td><td>${fmt(r.price)} ${r.unit}</td><td>${fmt(r.amount)} دج</td><td>${r.invoice||"—"}</td><td>${r.paymentDate?"مدفوع":"غير مدفوع"}</td><td>${r.notes||"—"}</td></tr>`).join("")||'<tr><td colspan="9">لا توجد نتائج.</td></tr>'}
+$("refreshRecords").onclick=renderRecords;$("searchRecords").oninput=renderRecords;$("filterPayment").onchange=renderRecords;$("cancelSearch").onclick=()=>{$("searchRecords").value="";$("filterPayment").value="";renderRecords()};
+function salesMap(){let m={};state.records.forEach(r=>{m[r.waste]??={q:0,a:0};m[r.waste].q+=+r.qty;m[r.waste].a+=+r.amount});return m}
+function renderSales(){let m=salesMap(),total=Object.values(m).reduce((a,x)=>a+x.a,0);$("salesTotal").textContent=fmt(total)+" دج";$("salesCount").textContent=state.records.length;$("salesBody").innerHTML=Object.entries(m).map(([n,x])=>`<tr><td>${n}</td><td>${fmt(x.q)}</td><td>${fmt(x.a)} دج</td></tr>`).join("")||'<tr><td colspan="3">لا توجد مداخيل مسجلة.</td></tr>'}
+function csv(name,rows){let s="\ufeff"+rows.map(r=>r.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(";")).join("\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([s],{type:"text/csv;charset=utf-8"}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+$("exportSales").onclick=()=>csv("ZAKARY_GRD_sales.csv",[["Waste","Quantity","Revenue DZD"],...Object.entries(salesMap()).map(([n,x])=>[n,x.q,x.a])]);
+function modal(title,content){$("modalTitle").textContent=title;$("modalContent").innerHTML=content;$("modal").classList.remove("hidden")}
+$("closeModal").onclick=()=>$("modal").classList.add("hidden");$("modal").onclick=e=>{if(e.target.id==="modal")$("modal").classList.add("hidden")};
+$("manageContracts").onclick=()=>modal("إدارة العقود",`<p>عدد العقود: ${state.contracts.length} • عدد البنود: ${state.contracts.reduce((a,c)=>a+c.lines.length,0)}</p><div class="actions"><button class="primary" onclick="$('newContract').click();$('modal').classList.add('hidden')">إنشاء عقد جديد</button><button onclick="$('editPrices').click();$('modal').classList.add('hidden')">تعديل أسعار البنود</button><button onclick="$('addLine').click();$('modal').classList.add('hidden')">إضافة بند تعاقدي</button><button onclick="$('showTerms').click();$('modal').classList.add('hidden')">عرض شروط العقد</button></div>`);
+$("newContract").onclick=()=>modal("إنشاء عقد جديد",`<label>اسم العقد</label><input id="cName" placeholder="مثال: CONTRAT 2027"><label>الشركة / المشتري</label><input id="cCompany"><label>تاريخ بداية العقد</label><input id="cStart" type="date"><div class="actions"><button class="primary" id="createC">حفظ العقد</button><button id="cancelC">إلغاء</button></div>`);
+$("modalContent").addEventListener("click",e=>{if(e.target.id==="createC"){let name=$("cName").value.trim();if(!name)return alert("أدخل اسم العقد");state.contracts.push({id:Date.now(),name,company:$("cCompany").value,start:$("cStart").value,status:"نشط",terms:"",lines:[]});persist();$("modal").classList.add("hidden")}if(e.target.id==="cancelC")$("modal").classList.add("hidden")});
+$("editPrices").onclick=()=>{let c=activeContract();modal("تعديل أسعار البنود",c.lines.map((l,i)=>`<label>${l.name} (${l.unit})</label><input type="number" step=".01" id="price${i}" value="${l.price}">`).join("")+`<div class="actions"><button class="primary" id="savePrices">حفظ الأسعار</button></div>`);$("modalContent").onclick=e=>{if(e.target.id==="savePrices"){c.lines.forEach((l,i)=>l.price=+$("price"+i).value);persist();$("modal").classList.add("hidden")}}};
+$("addLine").onclick=()=>modal("إضافة بند تعاقدي",`<label>اسم النفاية</label><input id="lineName"><label>السعر</label><input id="linePrice" type="number" step=".01"><label>الوحدة</label><select id="lineUnit"><option>دج/كغ</option><option>دج/وحدة</option><option>حسب الكمية</option></select><label>ملاحظة / الاسم بالفرنسية</label><input id="lineNote"><div class="actions"><button class="primary" id="saveLine">إضافة البند</button></div>`);
+$("modalContent").addEventListener("click",e=>{if(e.target.id==="saveLine"){let n=$("lineName").value.trim();if(!n)return alert("أدخل اسم النفاية");activeContract().lines.push({name:n,price:+$("linePrice").value||0,unit:$("lineUnit").value,note:$("lineNote").value});persist();$("modal").classList.add("hidden")}});
+$("showTerms").onclick=()=>modal("شروط العقد",`<p>${activeContract().terms||"لم تُضف شروط لهذا العقد بعد."}</p><p class="hint">تظهر هنا الشروط المسجلة لكل عقد.</p>`);
+function renderSphera(){let list=[...spSeed,...state.sphera.map(x=>[x.cat,x.waste,x.waste,x.hazard||"—",x.method])];$("spCategory").innerHTML=cats.map(c=>`<option>${c}</option>`).join("");$("spStats").innerHTML=cats.map(c=>{let n=state.sphera.filter(x=>x.cat===c).reduce((a,x)=>a+ +x.qty,0);return `<div class="stat"><small>${c}</small><strong>${fmt(n)}</strong></div>`}).join("");$("spTables").innerHTML=cats.map(c=>{let rows=list.filter(x=>x[0]===c);return `<div class="panel category"><h3>${c}</h3><div class="tablewrap"><table><thead><tr><th>اسم النفاية / المادة</th><th>التصنيف / الطبيعة</th><th>خطرة؟</th><th>طريقة التعامل / التثمين</th><th>الكمية المسجلة</th><th>ملاحظات</th></tr></thead><tbody>${rows.map(x=>{let saved=state.sphera.find(y=>y.cat===c&&y.waste===x[1]);return `<tr><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td><td>${x[4]}</td><td>${saved?fmt(saved.qty)+" "+saved.unit:"—"}</td><td>${saved?.notes||""}</td></tr>`}).join("")||'<tr><td colspan="6">لا توجد بنود بعد.</td></tr>'}</tbody></table></div></div>`}).join("");let total=state.sphera.reduce((a,x)=>a+ +x.qty,0);$("spTotal").innerHTML=`<div class="stat"><small>ETAT TOTAL SPHERA ESM — إجمالي الكميات المسجلة</small><strong>${fmt(total)}</strong></div>`}
+$("saveSphera").onclick=()=>{let q=+$("spQty").value;if(!(q>0)||!$("spWaste").value.trim())return alert("أدخل اسم النفاية والكمية");state.sphera.push({date:$("spDate").value,cat:$("spCategory").value,waste:$("spWaste").value,qty:q,unit:$("spUnit").value,method:$("spMethod").value,notes:$("spNotes").value});persist();$("spWaste").value=$("spQty").value=$("spMethod").value=$("spNotes").value=""};
+$("exportSphera").onclick=()=>csv("ZAKARY_GRD_Sphera.csv",[["Date","Category","Waste","Quantity","Unit","Treatment","Notes"],...state.sphera.map(x=>[x.date,x.cat,x.waste,x.qty,x.unit,x.method,x.notes])]);
+$("saveLanguage").onclick=()=>{$("settingsMsg").textContent="تم حفظ اختيار اللغة في النموذج التجريبي. ترجمة الواجهة الكاملة ستُستكمل في النسخة البرمجية التالية."};
+$("backup").onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));a.download="ZAKARY_GRD_backup.json";a.click()};
+$("syncInfo").onclick=()=>alert("هذه النسخة تحفظ محلياً في المتصفح فقط. المزامنة الفعلية بين الهاتف والحاسوب تحتاج ربط قاعدة بيانات مشتركة وخدمة استضافة.");
+$("about").onclick=()=>alert("HENKEL ZAKARY GRD — نسخة تجريبية أولية للعرض والاختبار.");
+renderAll();
+
+/* ZAKARY GRD multilingual layer — additive, original modules and data logic retained */
+(()=>{
+ const dict={
+ "لوحة القيادة":["Dashboard","Tableau de bord"],"تسجيل نفايات":["Register waste","Enregistrer un déchet"],"السجلات":["Records","Registres"],"مداخيل البيع":["Sales revenue","Recettes des ventes"],"العقود والأسعار":["Contracts & prices","Contrats et prix"],"نظام Sphera":["Sphera system","Système Sphera"],"الإعدادات":["Settings","Paramètres"],
+ "إجمالي الكميات المسجلة":["Total recorded quantity","Quantité totale enregistrée"],"إجمالي مداخيل البيع":["Total sales revenue","Total des recettes de vente"],"عدد عمليات البيع":["Number of sales","Nombre de ventes"],"العقود المسجلة":["Registered contracts","Contrats enregistrés"],"ملخص حسب نوع النفاية":["Summary by waste type","Résumé par type de déchet"],"نوع النفاية":["Waste type","Type de déchet"],"الكمية المباعة":["Quantity sold","Quantité vendue"],"مداخيل البيع":["Sales revenue","Recettes des ventes"],
+ "تسجيل عملية نفايات":["Register waste operation","Enregistrer une opération de déchets"],"تاريخ العملية":["Operation date","Date de l'opération"],"العقد المعتمد لهذه العملية":["Contract for this operation","Contrat associé à cette opération"],"الكمية الإجمالية بالكيلوغرام / الوحدة":["Total quantity in kg / unit","Quantité totale en kg / unité"],"سعر الوحدة حسب العقد (دج)":["Unit price under contract (DZD)","Prix unitaire selon contrat (DZD)"],"إجمالي المبلغ (دج)":["Total amount (DZD)","Montant total (DZD)"],"طريقة البيع":["Sale method","Mode de vente"],"بيع مباشر":["Direct sale","Vente directe"],"بيع حسب العقد":["Contract sale","Vente selon contrat"],"الجهة المستقبلة / المشتري":["Recipient / buyer","Destinataire / acheteur"],"رقم الفاتورة":["Invoice number","Numéro de facture"],"تاريخ الفاتورة":["Invoice date","Date de facture"],"مرجع وصل الخروج / أمر الخروج":["Exit slip / order reference","Référence du bon de sortie"],"تاريخ الدفع":["Payment date","Date de paiement"],"ملاحظات (اختياري)":["Notes (optional)","Remarques (facultatif)"],"حفظ العملية":["Save operation","Enregistrer l'opération"],"مسح الحقول":["Clear fields","Effacer les champs"],"سجل العمليات":["Operation log","Journal des opérations"],"حالة الدفع":["Payment status","État du paiement"],"الكل":["All","Tout"],"مدفوع":["Paid","Payé"],"غير مدفوع":["Unpaid","Non payé"],"بحث / تحديث السجل":["Search / refresh records","Rechercher / actualiser"],"إلغاء البحث":["Clear search","Effacer la recherche"],"التاريخ":["Date","Date"],"الكمية":["Quantity","Quantité"],"العقد":["Contract","Contrat"],"سعر الوحدة":["Unit price","Prix unitaire"],"المبلغ":["Amount","Montant"],"الفاتورة":["Invoice","Facture"],"الحالة":["Status","Statut"],"ملاحظة":["Note","Note"],
+ "تفصيل المداخيل حسب نوع النفاية":["Revenue by waste type","Recettes par type de déchet"],"المداخيل (دج)":["Revenue (DZD)","Recettes (DZD)"],"تصدير تقرير CSV":["Export CSV report","Exporter le rapport CSV"],"تسجيل نفايات جديدة":["Register new waste","Enregistrer un nouveau déchet"],"عرض السجلات":["View records","Voir les registres"],
+ "عدد العقود: 1":["Contracts: 1","Contrats : 1"],"عدد البنود: 6":["Items: 6","Articles : 6"],"فتح نافذة إدارة العقود":["Open contract management","Ouvrir la gestion des contrats"],"إنشاء عقد جديد":["Create new contract","Créer un contrat"],"تعديل أسعار البنود":["Edit item prices","Modifier les prix"],"إضافة بند تعاقدي":["Add contract item","Ajouter un article au contrat"],"عرض شروط العقد":["View contract terms","Voir les clauses du contrat"],"اسم العقد":["Contract name","Nom du contrat"],"الشركة":["Company","Entreprise"],"تاريخ البداية":["Start date","Date de début"],"الحالة":["Status","Statut"],"عدد البنود":["Number of items","Nombre d'articles"],"قائمة البنود والأسعار — العقد المحدد":["Items and prices — selected contract","Articles et prix — contrat sélectionné"],"السعر":["Price","Prix"],"الوحدة":["Unit","Unité"],
+ "قسم مستقل لتسجيل كميات النفايات حسب تصنيفات Sphera، مع جداول منفصلة وإجماليات تلقائية.":["Separate section to record waste quantities by Sphera classification, with dedicated tables and automatic totals.","Section distincte pour saisir les quantités par classification Sphera, avec tableaux dédiés et totaux automatiques."],"تسجيل بيانات Sphera":["Record Sphera data","Saisir les données Sphera"],"تصنيف Sphera":["Sphera category","Catégorie Sphera"],"اسم النفاية / المادة":["Waste / material name","Nom du déchet / matériau"],"طريقة التعامل / التثمين":["Handling / recovery method","Mode de traitement / valorisation"],"حفظ سجل Sphera":["Save Sphera record","Enregistrer la ligne Sphera"],"تصدير جدول Sphera CSV":["Export Sphera CSV","Exporter Sphera en CSV"],"الإجمالي":["Total","Total"],
+ "اللغة الشخصية للتطبيق":["Application language","Langue de l'application"],"العربية":["العربية","العabe"],"حفظ اللغة المختارة":["Save selected language","Enregistrer la langue"],"إعدادات إضافية":["Additional settings","Paramètres supplémentaires"],"النسخ الاحتياطي واسترجاع البيانات":["Backup and restore data","Sauvegarder et restaurer"],"إعدادات المزامنة":["Sync settings","Paramètres de synchronisation"],"حول التطبيق":["About the app","À propos"],"إدارة العقود":["Contract management","Gestion des contrats"],"لا توجد عمليات مسجلة بعد.":["No operations recorded yet.","Aucune opération enregistrée."],"لا توجد نتائج.":["No results.","Aucun résultat."],"لا توجد مداخيل مسجلة.":["No revenue recorded.","Aucune recette enregistrée."],"لا توجد بنود بعد.":["No items yet.","Aucun article pour le moment."],"حفظ العقد":["Save contract","Enregistrer le contrat"],"إلغاء":["Cancel","Annuler"],"الشركة / المشتري":["Company / buyer","Entreprise / acheteur"],"تاريخ بداية العقد":["Contract start date","Date de début du contrat"],"اسم النفاية":["Waste name","Nom du déchet"],"دج/كغ":["DZD/kg","DZD/kg"],"دج/وحدة":["DZD/unit","DZD/unité"],"حسب الكمية":["By quantity","Selon quantité"],"ملاحظة / الاسم بالفرنسية":["Note / French name","Note / nom en français"],"إضافة البند":["Add item","Ajouter l'article"],"شروط العقد":["Contract terms","Clauses du contrat"],"لم تُضف شروط لهذا العقد بعد.":["No terms added for this contract yet.","Aucune clause ajoutée pour ce contrat."],"تظهر هنا الشروط المسجلة لكل عقد.":["Contract terms appear here.","Les clauses du contrat apparaîtront ici."],
+ "أدخل كمية صحيحة":["Enter a valid quantity","Saisissez une quantité valide"],"تم حفظ العملية":["Operation saved","Opération enregistrée"],"أدخل اسم النفاية والكمية":["Enter waste name and quantity","Saisissez le nom du déchet et la quantité"],"تم حفظ اختيار اللغة في النموذج التجريبي. ترجمة الواجهة الكاملة ستُستكمل في النسخة البرمجية التالية.":["Language saved. The interface translation is being expanded.","Langue enregistrée. La traduction de l'interface est en cours d'extension."],
+ "هذه نسخة تجريبية تعمل داخل المتصفح وتحفظ بياناتها محلياً على الجهاز الحالي.":["This version runs in the browser and stores data locally on this device.","Cette version fonctionne dans le navigateur et stocke les données localement sur cet appareil."],
+ "هذه نسخة تجريبية تعمل داخل المتصفح وتحفظ بياناتها محلياً على الجهاز الحالي.":["This version runs in the browser and stores data locally on this device.","Cette version fonctionne dans le navigateur et stocke les données localement sur cet appareil."]
+ };
+ const originalSave=document.getElementById('saveLanguage');
+ const langSelect=document.getElementById('language');
+ function translate(){
+  const lang=localStorage.getItem('zakaryLanguage')||'العربية', idx=lang==='English'?0:lang==='Français'?1:-1;
+  document.documentElement.lang=idx===0?'en':idx===1?'fr':'ar';
+  document.documentElement.dir=idx<0?'rtl':'ltr';
+  const walk=node=>{
+   if(node.nodeType===Node.TEXT_NODE){const raw=node.nodeValue, key=raw.trim(); if(dict[key]&&idx>=0) node.nodeValue=raw.replace(key,dict[key][idx]); else if(dict[key]&&idx<0) node.nodeValue=raw.replace(key,key);}
+   else if(node.nodeType===Node.ELEMENT_NODE && !['SCRIPT','STYLE'].includes(node.tagName)){
+    for(const a of ['placeholder','title','aria-label']){const v=node.getAttribute(a);if(v&&dict[v]&&idx>=0)node.setAttribute(a,dict[v][idx]);}
+    node.childNodes.forEach(walk);
+   }
+  };
+  walk(document.body);
+  if(langSelect) langSelect.value=lang;
+ }
+ let applying=false;
+ const observer=new MutationObserver(()=>{if(applying)return; applying=true; translate(); applying=false;});
+ observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+ if(originalSave) originalSave.onclick=()=>{localStorage.setItem('zakaryLanguage',langSelect.value);translate();document.getElementById('settingsMsg').textContent=langSelect.value==='العربية'?'تم حفظ اللغة.':langSelect.value==='English'?'Language saved.':'Langue enregistrée.';};
+ translate();
+ window.addEventListener('DOMContentLoaded',()=>{if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+})();
+
+</script>
+</body></html>
