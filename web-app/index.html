@@ -412,7 +412,7 @@ function fill(text){
  document.getElementById('scStart').value=toDate(dates[0]);document.getElementById('scEnd').value=toDate(dates[1]);
  const body=document.getElementById('scLines');body.innerHTML='';
  const candidates=[];
- const wasteHint=/(déchet|dechet|waste|نفاية|نفايات|carton|papier|plast|film|big\s*bag|f[uû]t|baril|bois|palette|métal|metal|fer|aluminium|kg|kilo|tonne|unité|وحدة|كغ)/iu;
+ const wasteHint=/(déchet(?:s)?|dechet(?:s)?|waste|نفا(?:ية|يات)|مخلفات|بقايا|carton|cartons|papier|plast(?:ique|iques)?|film|big\\s*bag|f[uû]ts?|barils?|bois|palettes?|m[eé]tal(?:x|liques?)?|ferraille|aluminium|acier|verre|cuivre|inox|emballage(?:s)?|rebuts?|r[eé]sidus|huiles?|boues|pneus?|batteries|textile|organiques?)/iu;
  const amountRx=/(?<![\p{L}\d])(\d{1,7}(?:[ .]\d{3})*(?:[,.]\d{1,3})?)(?![\p{L}\d])/gu;
  const used=new Set();
  for(let i=0;i<lines.length;i++){
@@ -422,8 +422,10 @@ function fill(text){
      combined=source+' '+lines[i+1]; matches=[...combined.matchAll(amountRx)]; 
    }
    if(!matches.length)continue;
-   const hasMoney=/(?:دج|DA\b|DZD|EUR|€|\/\s*(?:kg|كغ|tonne|t|unité|وحدة))/iu.test(combined);
-   if(!hasMoney&&!wasteHint.test(combined))continue;
+   const hasMoney=/(?:دج|DA\\b|DZD|EUR|€|\\/\\s*(?:kg|كغ|tonne|t|unité|وحدة))/iu.test(combined);
+   const hasWasteName=wasteHint.test(combined);
+   // A number, date, contract reference, or unit alone is never a waste item.
+   if(!hasMoney||!hasWasteName)continue;
    const nonDate=matches.filter(m=>!(/^\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4}$/.test(m[0])));
    if(!nonDate.length)continue;
    const chosen=nonDate[nonDate.length-1];
@@ -435,7 +437,7 @@ function fill(text){
    let desc=combined.slice(0,chosen.index).replace(/[|;:,\s-]+$/,'').trim();
    if(!desc)desc=combined.slice(chosen.index+chosen[0].length).trim();
    desc=desc.replace(/^(?:\d+[.)-]\s*)/,'').trim();
-   if(desc.length<3)continue;
+   if(desc.length<3||!/[\\p{L}]{3,}/u.test(desc)||!wasteHint.test(desc))continue;
    const unitMatch=combined.match(/(?:\/\s*)?(kg|kgs|كغ|كيلوغرام|tonne|tonnes|ton|طن|t\b|unité|unites|وحدة|وحدات)/iu);
    const currencyMatch=combined.match(/(دج|DA\b|DZD|EUR|€)/iu);
    const unit=unitMatch?(unitMatch[1].toLowerCase().includes('un')||/وحد/.test(unitMatch[1])?'دج/وحدة':unitMatch[1].toLowerCase().startsWith('t')||/طن|ton/.test(unitMatch[1])?'دج/طن':'دج/كغ'):(currencyMatch?'دج/كغ':'غير محدد');
