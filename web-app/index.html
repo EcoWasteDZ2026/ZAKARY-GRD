@@ -192,7 +192,7 @@ const spSeed=[
 ];
 let state=JSON.parse(localStorage.getItem("zakaryDemo")||"null")||{contracts:[initialContract],records:[],sphera:[]};
 const $=id=>document.getElementById(id), fmt=n=>Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
-function persist(){localStorage.setItem("zakaryDemo",JSON.stringify(state));renderAll()}
+function persist(){localStorage.setItem("zakaryDemo",JSON.stringify(state));renderAll();if(window.zakaryQueueSync)window.zakaryQueueSync()}
 function activeContract(){return state.contracts[0]}
 function go(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hidden",p.id!==page));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));renderAll();window.scrollTo(0,0)}
 $("nav").addEventListener("click",e=>{let b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)});
