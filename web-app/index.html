@@ -339,10 +339,102 @@ function renderHistory(){const s=getState();document.getElementById('scHistory')
 function show(pageId){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==pageId));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===pageId));if(pageId==='smartContracts')renderHistory();window.scrollTo(0,0)}
 b.addEventListener('click',()=>show('smartContracts'));
 document.getElementById('scAdd').onclick=()=>addLine('','0','دج/كغ');
-async function loadPdf(file){if(!window.pdfjsLib){await new Promise((ok,no)=>{const z=document.createElement('script');z.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';z.onload=ok;z.onerror=no;document.head.appendChild(z)})}window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const buf=await file.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:buf}).promise;let out='';for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p),tc=await pg.getTextContent();out+=tc.items.map(x=>x.str).join(' ')+'\n'}return out}
-async function loadImage(file){if(!window.Tesseract){await new Promise((ok,no)=>{const z=document.createElement('script');z.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';z.onload=ok;z.onerror=no;document.head.appendChild(z)})}const r=await Tesseract.recognize(file,'ara+fra+eng');return r.data.text}
-function fill(text){const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const all=lines.join(' ');let company=(all.match(/(?:شركة|company|entreprise|soci[eé]t[eé])\s*[:：-]?\s*([\p{L}0-9 .&'-]{3,60})/iu)||[])[1]||'';let contract=(all.match(/(?:عقد|contract|contrat)\s*(?:رقم|n[°o.]*)?\s*[:#-]?\s*([\p{L}0-9\/-]{2,30})/iu)||[])[1]||'';document.getElementById('scCompany').value=company.trim();document.getElementById('scName').value=contract?'عقد '+contract:'عقد جديد';let dates=all.match(/\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})\b/g)||[];function date(v){if(!v)return '';let a=v.split(/[-/]/);if(a[0].length===4)return a[0]+'-'+a[1].padStart(2,'0')+'-'+a[2].padStart(2,'0');return a[2]+'-'+a[1].padStart(2,'0')+'-'+a[0].padStart(2,'0')}document.getElementById('scStart').value=date(dates[0]);document.getElementById('scEnd').value=date(dates[1]);document.getElementById('scLines').innerHTML='';let found=0;for(const ln of lines){let m=ln.match(/^(.{3,90}?)\s+(\d+(?:[.,]\d{1,3})?)\s*(?:دج|DA|DZD|€)?\s*(?:\/\s*(كغ|kg|unité|وحدة|tonne|طن))?\s*$/i);if(m){addLine(m[1],m[2].replace(',','.'),m[3]||'دج/كغ');found++}}if(!found)addLine('','0','دج/كغ');return found}
-document.getElementById('scExtract').onclick=async()=>{const f=document.getElementById('scFile').files[0];if(!f){setStatus('اختر ملف العقد أولاً.');return}try{setStatus('جارٍ قراءة الملف واستخراج النص...');let txt=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')?await loadPdf(f):await loadImage(f);const count=fill(txt);setStatus('اكتمل استخراج النص. البنود المقترحة: '+count+'. راجع البيانات والأسعار يدوياً قبل الاعتماد. إذا كان PDF ممسوحاً ضوئياً فقد لا يُستخرج النص؛ ارفع صور الصفحات بدلاً منه.')}catch(e){setStatus('تعذر استخراج النص من الملف. جرّب صورة واضحة أو PDF يحتوي نصاً.')}}; 
+async function loadScript(src,globalName){
+ if(window[globalName])return;
+ await new Promise((resolve,reject)=>{
+  const existing=[...document.scripts].find(s=>s.src===src);
+  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});if(window[globalName])resolve();return;}
+  const s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل مكتبة القراءة'));document.head.appendChild(s);
+ });
+ if(!window[globalName])throw new Error('لم يتم تشغيل مكتبة القراءة');
+}
+async function getOcr(){
+ await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
+ return async(source,progress)=>{
+  const result=await Tesseract.recognize(source,'ara+fra+eng',{logger:m=>{if(m.status==='recognizing text'&&progress)progress(Math.round((m.progress||0)*100));}});
+  return result.data.text||'';
+ };
+}
+function prepareOcrCanvas(source){
+ const w=source.width||source.videoWidth,h=source.height||source.videoHeight;
+ const scale=Math.min(2.2,Math.max(1.4,1800/Math.max(w,h)));
+ const cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
+ const cx=cv.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(source,0,0,cv.width,cv.height);
+ const im=cx.getImageData(0,0,cv.width,cv.height),d=im.data;
+ for(let i=0;i<d.length;i+=4){const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];const v=g>185?255:g<105?0:g;d[i]=d[i+1]=d[i+2]=v;}
+ cx.putImageData(im,0,0);return cv;
+}
+async function readImageSource(source,progress){const ocr=await getOcr();return ocr(prepareOcrCanvas(source),progress);}
+async function loadPdf(file,progress){
+ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),useSystemFonts:true}).promise;
+ let pages=[],ocrNeeded=false;
+ for(let p=1;p<=pdf.numPages;p++){
+  progress('قراءة صفحة PDF '+p+' من '+pdf.numPages+'...');
+  const pg=await pdf.getPage(p),tc=await pg.getTextContent();
+  const items=tc.items.filter(x=>x.str&&x.str.trim());
+  if(items.length){
+   const grouped=[];
+   for(const item of items){const y=Math.round(item.transform?.[5]||0);let row=grouped.find(x=>Math.abs(x.y-y)<=3);if(!row){row={y,parts:[]};grouped.push(row);}row.parts.push({x:item.transform?.[4]||0,text:item.str});}
+   grouped.sort((a,b)=>b.y-a.y);
+   pages.push(grouped.map(r=>r.parts.sort((a,b)=>a.x-b.x).map(x=>x.text).join(' ')).join('\n'));
+  }else{ocrNeeded=true;pages.push('');}
+ }
+ let textOut=pages.join('\n');
+ if(ocrNeeded||textOut.replace(/\s/g,'').length<40){
+  const ocr=await getOcr();let recognized=[];
+  for(let p=1;p<=pdf.numPages;p++){
+   progress('الـ PDF ممسوح ضوئياً: قراءة الصفحة '+p+' عبر OCR...');
+   const pg=await pdf.getPage(p),viewport=pg.getViewport({scale:2});
+   const cv=document.createElement('canvas');cv.width=Math.ceil(viewport.width);cv.height=Math.ceil(viewport.height);
+   await pg.render({canvasContext:cv.getContext('2d'),viewport}).promise;
+   recognized.push(await ocr(prepareOcrCanvas(cv),v=>progress('تحليل الصفحة '+p+': '+v+'%')));
+  }
+  const ocrText=recognized.join('\n');
+  if(ocrText.replace(/\s/g,'').length>textOut.replace(/\s/g,'').length)textOut=ocrText;
+ }
+ return textOut;
+}
+async function loadImage(file,progress){return readImageSource(await createImageBitmap(file),progress);}
+function fill(text){
+ const normalized=(text||'').replace(/[\u00a0\u202f]/g,' ').replace(/[：]/g,':').replace(/[‐‑–—]/g,'-');
+ const lines=normalized.split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1);
+ const all=lines.join('\n');
+ const pick=(patterns)=>{for(const re of patterns){const m=all.match(re);if(m&&m[1])return m[1].trim().replace(/[;,]+$/,'');}return '';};
+ const company=pick([/(?:الشركة|اسم الشركة|entreprise|soci[eé]t[eé]|company|contractor)\s*[:#-]?\s*([^\n]{3,90})/iu]);
+ const contract=pick([/(?:رقم العقد|العقد رقم|n[°ºo]\s*(?:du\s*)?contrat|contrat|contract|عقد)\s*[:#-]?\s*([\p{L}0-9\/. -]{2,45})/iu]);
+ document.getElementById('scCompany').value=company;
+ document.getElementById('scName').value=contract?( /عقد|contrat|contract/i.test(contract)?contract:'عقد '+contract):'عقد جديد';
+ const dateRx=/\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{4})\b/g;
+ const dates=[...all.matchAll(dateRx)].map(x=>x[1]);
+ function toDate(v){if(!v)return '';let a=v.split(/[-/.]/);if(a[0].length===4)return a[0]+'-'+a[1].padStart(2,'0')+'-'+a[2].padStart(2,'0');return a[2]+'-'+a[1].padStart(2,'0')+'-'+a[0].padStart(2,'0');}
+ document.getElementById('scStart').value=toDate(dates[0]);document.getElementById('scEnd').value=toDate(dates[1]);
+ const body=document.getElementById('scLines');body.innerHTML='';let found=0;
+ for(const ln of lines){
+  const m=ln.match(/^(.{2,110}?)\s+(\d{1,3}(?:[ .,]\d{3})*(?:[.,]\d{1,2})?)\s*(?:دج|DA|DZD|EUR|€)?\s*(?:\/\s*(كغ|kg|unité|وحدة|tonne|طن|t))?\s*$/iu);
+  if(m){const raw=m[2].replace(/[ .](?=\d{3}(?:\D|$))/g,'').replace(',','.');const price=Number(raw);if(Number.isFinite(price)){addLine(m[1].replace(/[|;:]+$/,''),price,m[3]||'دج/كغ');found++;}}
+ }
+ if(!found)addLine('','0','دج/كغ');
+ return {found,lines:lines.length,characters:normalized.length};
+}
+document.getElementById('scExtract').onclick=async()=>{
+ const f=document.getElementById('scFile').files[0];
+ if(!f){setStatus('اختر ملف العقد أولاً.');return;}
+ if(f.size>25*1024*1024){setStatus('حجم الملف أكبر من 25 MB. اختر نسخة أصغر أو صور الصفحات.');return;}
+ const btn=document.getElementById('scExtract');btn.disabled=true;btn.textContent='جارٍ التحليل...';
+ try{
+  setStatus('فحص الملف وتجهيز محرك القراءة...');
+  const progress=t=>setStatus(typeof t==='string'?t:'تحليل النص والصورة: '+t+'%');
+  let txt=(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'))?await loadPdf(f,progress):await loadImage(f,progress);
+  if(!txt||txt.replace(/\s/g,'').length<8)throw new Error('لم يتم العثور على نص مقروء. جرّب صورة أوضح أو امسح الصفحات بدقة أعلى.');
+  const result=fill(txt);
+  window.__zakaryLastContractText=txt;
+  setStatus('اكتملت القراءة: '+result.characters+' حرفاً، '+result.lines+' سطراً، '+result.found+' بنداً مرشحاً. راجع الاسم والتواريخ وكل سعر قبل الاعتماد.');
+  if(!result.found)setStatus(document.getElementById('scStatus').textContent+' لم تُكتشف بنود الأسعار تلقائياً؛ أضفها يدوياً من زر «إضافة بند».');
+ }catch(e){console.error('Smart contract extraction:',e);setStatus('تعذرت القراءة: '+(e.message||'خطأ غير معروف')+' تأكد من اتصال الإنترنت عند أول استخدام ثم أعد المحاولة.');}
+ finally{btn.disabled=false;btn.textContent='استخراج البيانات';}
+};
 document.getElementById('scApprove').onclick=()=>{const company=document.getElementById('scCompany').value.trim(),name=document.getElementById('scName').value.trim(),start=document.getElementById('scStart').value,end=document.getElementById('scEnd').value;const rows=[...document.querySelectorAll('#scLines tr')].map(r=>({name:r.querySelector('.scWaste').value.trim(),price:Number(r.querySelector('.scPrice').value),unit:r.querySelector('.scUnit').value.trim(),note:''})).filter(x=>x.name);if(!company||!name||!rows.length){document.getElementById('scMsg').textContent='أدخل اسم الشركة والعقد وبند نفايات واحداً على الأقل.';return}if(rows.some(x=>!Number.isFinite(x.price)||x.price<0)){document.getElementById('scMsg').textContent='تحقق من الأسعار؛ يجب ألا تكون سالبة.';return}const s=getState();s.contracts=s.contracts||[];s.contracts.forEach(c=>{c.status='منتهي / غير نشط'});const id=Date.now();s.contracts.unshift({id,name,company,start,end,status:'نشط',terms:'تمت الإضافة من قسم التحكم الذكي؛ تمت مراجعة البيانات واعتمادها من المستخدم.',lines:rows});localStorage.setItem('zakaryDemo',JSON.stringify(s));if(window.zakaryQueueSync)window.zakaryQueueSync();document.getElementById('scMsg').textContent='تم اعتماد العقد وتفعيله. احتُفظ بالعقود والسجلات السابقة وأسعار العمليات المسجلة.';renderHistory();setTimeout(()=>location.reload(),1100)};
 })();
 </script>
