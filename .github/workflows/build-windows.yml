@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - preserve-approved-vertical-base
+      - feature/supabase-offline-sync
     paths:
       - "windows_app/**"
       - "web-app/**"
