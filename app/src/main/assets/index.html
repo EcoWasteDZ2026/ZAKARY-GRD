@@ -412,35 +412,30 @@ function fill(text){
  document.getElementById('scStart').value=toDate(dates[0]);document.getElementById('scEnd').value=toDate(dates[1]);
  const body=document.getElementById('scLines');body.innerHTML='';
  const candidates=[];
- const wasteHint=/(déchet(?:s)?|dechet(?:s)?|waste|نفا(?:ية|يات)|مخلفات|بقايا|carton|cartons|papier|plast(?:ique|iques)?|film|big\\s*bag|f[uû]ts?|barils?|bois|palettes?|m[eé]tal(?:x|liques?)?|ferraille|aluminium|acier|verre|cuivre|inox|emballage(?:s)?|rebuts?|r[eé]sidus|huiles?|boues|pneus?|batteries|textile|organiques?)/iu;
- const amountRx=/(?<![\p{L}\d])(\d{1,7}(?:[ .]\d{3})*(?:[,.]\d{1,3})?)(?![\p{L}\d])/gu;
+ const wasteHint=/(?:cartons?|papier|plast(?:ique)?|film|big\\s*bags?|f[uû]ts?|barils?|bois|palettes?|m[eé]tal|ferraille|aluminium|acier|verre|cuivre|inox|emballages?|huiles?|boues|pneus?|batteries|textile|كرتون|ورق|بلاستيك|أكياس|براميل|خشب|منصات|معادن|حديد|زجاج|نحاس|زيوت|حمأة)/iu;
+ const priceRx=/(\\d{1,7}(?:[ .]\\d{3})*(?:[,.]\\d{1,3})?)\\s*(?:DA\\b|DZD|دج|EUR|€)/iu;
+ const candidates=[];
  const used=new Set();
  for(let i=0;i<lines.length;i++){
-   let source=lines[i], combined=source;
-   let matches=[...source.matchAll(amountRx)];
-   if(!matches.length && i+1<lines.length && /^[\d\s.,]+(?:DA|DZD|دج|EUR|€|kg|كغ)?$/iu.test(lines[i+1])){
-     combined=source+' '+lines[i+1]; matches=[...combined.matchAll(amountRx)]; 
+   const source=lines[i];
+   // Start from a line that actually names a material; never start from a number or date.
+   if(!wasteHint.test(source))continue;
+   let combined=source, priceMatch=combined.match(priceRx);
+   // In extracted PDF tables the price may be on the next line or two.
+   for(let j=1;!priceMatch&&j<=2&&i+j<lines.length;j++){
+     combined=source+' '+lines[i+j];
+     priceMatch=combined.match(priceRx);
    }
-   if(!matches.length)continue;
-   const hasMoney=/(?:دج|DA\\b|DZD|EUR|€|\\/\\s*(?:kg|كغ|tonne|t|unité|وحدة))/iu.test(combined);
-   const hasWasteName=wasteHint.test(combined);
-   // A number, date, contract reference, or unit alone is never a waste item.
-   if(!hasMoney||!hasWasteName)continue;
-   const nonDate=matches.filter(m=>!(/^\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4}$/.test(m[0])));
-   if(!nonDate.length)continue;
-   const chosen=nonDate[nonDate.length-1];
-   let raw=chosen[1].replace(/\s/g,'');
-   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'');
+   if(!priceMatch)continue;
+   let raw=priceMatch[1].replace(/\\s/g,'');
+   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\\./g,'').replace(',','.'):raw.replace(/,/g,'');
    else raw=raw.replace(',','.');
    const price=Number(raw);
    if(!Number.isFinite(price)||price<0||price>1e9)continue;
-   let desc=combined.slice(0,chosen.index).replace(/[|;:,\s-]+$/,'').trim();
-   if(!desc)desc=combined.slice(chosen.index+chosen[0].length).trim();
-   desc=desc.replace(/^(?:\d+[.)-]\s*)/,'').trim();
+   let desc=source.replace(/^\\s*(?:\\d{1,3}[.)-]\\s*)/,'').replace(/[|;:,\\s-]+$/,'').trim();
    if(desc.length<3||!/[\\p{L}]{3,}/u.test(desc)||!wasteHint.test(desc))continue;
-   const unitMatch=combined.match(/(?:\/\s*)?(kg|kgs|كغ|كيلوغرام|tonne|tonnes|ton|طن|t\b|unité|unites|وحدة|وحدات)/iu);
-   const currencyMatch=combined.match(/(دج|DA\b|DZD|EUR|€)/iu);
-   const unit=unitMatch?(unitMatch[1].toLowerCase().includes('un')||/وحد/.test(unitMatch[1])?'دج/وحدة':unitMatch[1].toLowerCase().startsWith('t')||/طن|ton/.test(unitMatch[1])?'دج/طن':'دج/كغ'):(currencyMatch?'دج/كغ':'غير محدد');
+   const unitMatch=combined.match(/(?:\\/\\s*)?(kg|kgs|كغ|كيلوغرام|tonne|tonnes|ton|طن|t\\b|unité|unites|وحدة|وحدات)/iu);
+   const unit=unitMatch?(unitMatch[1].toLowerCase().includes('un')||/وحد/.test(unitMatch[1])?'دج/وحدة':unitMatch[1].toLowerCase().startsWith('t')||/طن|ton/.test(unitMatch[1])?'دج/طن':'دج/كغ'):'غير محدد';
    const key=desc.toLowerCase()+'|'+price+'|'+unit;
    if(!used.has(key)){used.add(key);candidates.push({desc,price,unit,source:combined});}
  }
