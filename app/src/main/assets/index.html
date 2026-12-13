@@ -28,7 +28,9 @@ table{width:100%;border-collapse:collapse;background:white;min-width:650px}th,td
 footer{text-align:center;color:#75858a;padding:24px;font-size:12px}
 @media(max-width:600px){header{padding:15px}main{padding:10px}.brand h1{font-size:18px}.logo{width:52px;height:52px}h2{font-size:23px}.toolbar button{flex:1 1 42%;font-size:13px;padding:11px 6px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
 /* Shared cloud sync: local data is retained and merged with the shared workspace. */
 (()=> {
  const SUPABASE_URL="https://uybfqglsznfqtzeaclen.supabase.co";
@@ -88,7 +90,7 @@ footer{text-align:center;color:#75858a;padding:24px;font-size:12px}
  client?.auth.onAuthStateChange((event,session)=>{if(session){setTimeout(pushPull,0);}else{remoteReady=false;}});
  if(client){client.auth.getSession().then(({data})=>{if(data.session)pushPull();});}
 })();
-
+});
 </script>
 </head>
 <body>
