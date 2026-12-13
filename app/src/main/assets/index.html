@@ -47,7 +47,7 @@ footer{text-align:center;color:#75858a;padding:24px;font-size:12px}
   const l=local||{contracts:[],records:[],sphera:[]},r=remote||{contracts:[],records:[],sphera:[]};
   return {
    ...r,...l,
-   contracts:mergeArrays(l.contracts,r.contracts,x=>String(x.name||"")+"|"+String(x.company||"")),
+   contracts:mergeArrays(r.contracts,l.contracts,x=>String(x.name||"")+"|"+String(x.company||"")),
    records:mergeArrays(l.records,r.records,stable),
    sphera:mergeArrays(l.sphera,r.sphera,stable)
   };
