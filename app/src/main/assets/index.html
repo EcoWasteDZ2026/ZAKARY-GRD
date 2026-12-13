@@ -193,10 +193,19 @@ const spSeed=[
 ["Production waste","Contaminated PPE waste","Chemical Waste","No","Incineration with energy recovery"],
 ["Obsolete – Non-Production","Old Product","Chemical Waste","Yes","Incineration with energy recovery"]
 ];
-let state=JSON.parse(localStorage.getItem("zakaryDemo")||"null")||{contracts:[initialContract],records:[],sphera:[]};
+let storedState=null;
+try{storedState=JSON.parse(localStorage.getItem("zakaryDemo")||"null")}catch(error){console.warn("Saved ZAKARY data could not be parsed; starting with a safe empty state.",error)}
+let state=storedState&&typeof storedState==="object"?storedState:{};
+if(!Array.isArray(state.contracts))state.contracts=[];
+if(!Array.isArray(state.records))state.records=[];
+if(!Array.isArray(state.sphera))state.sphera=[];
+if(!state.contracts.length)state.contracts=[initialContract];
+state.contracts=state.contracts.filter(c=>c&&typeof c==="object").map(c=>({...c,lines:Array.isArray(c.lines)?c.lines:[]}));
+state.records=state.records.filter(r=>r&&typeof r==="object").map(r=>({...r,unit:typeof r.unit==="string"&&r.unit?r.unit:"دج/كغ",qty:Number(r.qty)||0,price:Number(r.price)||0,amount:Number(r.amount)||0,invoiceStatus:r.invoiceStatus||"قيد الانتظار"}));
+state.sphera=state.sphera.filter(x=>x&&typeof x==="object").map(x=>({...x,qty:Number(x.qty)||0,unit:x.unit||"kg"}));
 const $=id=>document.getElementById(id), fmt=n=>Number(n||0).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
 function persist(){localStorage.setItem("zakaryDemo",JSON.stringify(state));renderAll();if(window.zakaryQueueSync)window.zakaryQueueSync()}
-function activeContract(){return state.contracts[0]}
+function activeContract(){if(!state.contracts.length)state.contracts=[initialContract];if(!Array.isArray(state.contracts[0].lines))state.contracts[0].lines=[];return state.contracts[0]}
 function go(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("hidden",p.id!==page));document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));renderAll();window.scrollTo(0,0)}
 $("nav").addEventListener("click",e=>{let b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)});
 document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>go(b.dataset.goto));
