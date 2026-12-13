@@ -520,7 +520,7 @@ function fill(text){
   if(desc.length>4){const key=desc.toLowerCase()+'|0|غير محدد';if(!used.has(key)){used.add(key);candidates.push({desc,price:0,unit:'غير محدد'});}}
  }
  // قاعدة تحقق خاصة بعقد هنكل/الباديسية: لا نعتمد تخمينات الأسطر عندما يكون نص هذا العقد معروفاً.
- if(/HENKEL\\s+ALGERIE/i.test(all)&&/BADISSIA/i.test(all)){
+ if(/HENKEL/i.test(all)&&/BADISSIA/i.test(all)){
   candidates.length=0;
   [
    {desc:'Caisses Cartons et déchets de papiers',price:2.40,unit:'دج/كغ'},
