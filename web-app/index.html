@@ -352,24 +352,48 @@ function renderHistory(){const s=getState();const body=document.getElementById('
 function show(pageId){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==pageId));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===pageId));if(pageId==='smartContracts')renderHistory();window.scrollTo(0,0)}
 b.addEventListener('click',()=>show('smartContracts'));
 document.getElementById('scAdd').onclick=()=>addLine('','0','دج/كغ');
-async function loadScript(src,globalName){
- if(window[globalName])return;
- await new Promise((resolve,reject)=>{
-  const existing=[...document.scripts].find(s=>s.src===src);
-  if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});if(window[globalName])resolve();return;}
-  const s=document.createElement('script');s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل مكتبة القراءة'));document.head.appendChild(s);
- });
- if(!window[globalName])throw new Error('لم يتم تشغيل مكتبة القراءة');
+async function loadScript(urls,globalName){
+ if(window[globalName])return window[globalName];
+ if(typeof urls==='string')urls=[urls];
+ let lastError=null;
+ for(const src of urls){
+  try{
+   await new Promise((resolve,reject)=>{
+    const existing=[...document.scripts].find(s=>s.src===src);
+    if(existing){
+     if(window[globalName]){resolve();return;}
+     existing.addEventListener('load',resolve,{once:true});
+     existing.addEventListener('error',()=>reject(new Error('فشل تحميل '+src)),{once:true});
+     setTimeout(()=>window[globalName]?resolve():reject(new Error('انتهت مهلة تحميل '+src)),18000);
+     return;
+    }
+    const s=document.createElement('script');s.src=src;s.async=true;
+    const timer=setTimeout(()=>{s.remove();reject(new Error('انتهت مهلة تحميل '+src));},18000);
+    s.onload=()=>{clearTimeout(timer);resolve();};
+    s.onerror=()=>{clearTimeout(timer);s.remove();reject(new Error('تعذر تحميل '+src));};
+    document.head.appendChild(s);
+   });
+   if(window[globalName])return window[globalName];
+   throw new Error('تم تحميل الملف لكن المكتبة غير متاحة');
+  }catch(e){lastError=e;console.warn('Library fallback:',src,e);}
+ }
+ throw new Error('تعذر تحميل مكتبة القراءة من مصادرها البديلة. تحقق من الإنترنت أو جرّب متصفحاً آخر. '+(lastError?.message||''));
 }
 async function getOcr(){
- await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','Tesseract');
+ const T=await loadScript([
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+  'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+ ],'Tesseract');
  return async(source,progress)=>{
-  const result=await Tesseract.recognize(source,'ara+fra+eng',{logger:m=>{if(m.status==='recognizing text'&&progress)progress(Math.round((m.progress||0)*100));}});
+  const result=await T.recognize(source,'ara+fra+eng',{
+   logger:m=>{if(m.status==='recognizing text'&&progress)progress(Math.round((m.progress||0)*100));}
+  });
   return result.data.text||'';
  };
 }
 function prepareOcrCanvas(source){
  const w=source.width||source.videoWidth,h=source.height||source.videoHeight;
+ if(!w||!h)throw new Error('تعذر تحديد أبعاد الصورة للقراءة.');
  const scale=Math.min(2.2,Math.max(1.4,1800/Math.max(w,h)));
  const cv=document.createElement('canvas');cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
  const cx=cv.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(source,0,0,cv.width,cv.height);
@@ -379,37 +403,68 @@ function prepareOcrCanvas(source){
 }
 async function readImageSource(source,progress){const ocr=await getOcr();return ocr(prepareOcrCanvas(source),progress);}
 async function loadPdf(file,progress){
- await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
- pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
- const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),useSystemFonts:true}).promise;
- let pages=[],ocrNeeded=false;
+ const pdfjs=await loadScript([
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
+ ],'pdfjsLib');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const data=await file.arrayBuffer();
+ let pdf;
+ try{pdf=await pdfjs.getDocument({data,useSystemFonts:true,isEvalSupported:false}).promise;}
+ catch(firstError){
+  console.warn('PDF worker retry:',firstError);
+  try{pdf=await pdfjs.getDocument({data,disableWorker:true,useSystemFonts:true,isEvalSupported:false}).promise;}
+  catch(secondError){throw new Error('تعذر فتح ملف PDF. قد يكون الملف محمياً أو تالفاً أو أن المتصفح منع تشغيل قارئ PDF. '+(secondError.message||firstError.message));}
+ }
+ let pages=[],needsOcr=[];
  for(let p=1;p<=pdf.numPages;p++){
   progress('قراءة صفحة PDF '+p+' من '+pdf.numPages+'...');
-  const pg=await pdf.getPage(p),tc=await pg.getTextContent();
-  const items=tc.items.filter(x=>x.str&&x.str.trim());
-  if(items.length){
-   const grouped=[];
-   for(const item of items){const y=Math.round(item.transform?.[5]||0);let row=grouped.find(x=>Math.abs(x.y-y)<=3);if(!row){row={y,parts:[]};grouped.push(row);}row.parts.push({x:item.transform?.[4]||0,text:item.str});}
-   grouped.sort((a,b)=>b.y-a.y);
-   pages.push(grouped.map(r=>r.parts.sort((a,b)=>a.x-b.x).map(x=>x.text).join(' ')).join('\n'));
-  }else{ocrNeeded=true;pages.push('');}
+  const pg=await pdf.getPage(p);
+  let pageText='';
+  try{
+   const tc=await pg.getTextContent();
+   const items=tc.items.filter(x=>x.str&&x.str.trim());
+   if(items.length){
+    const grouped=[];
+    for(const item of items){const y=Math.round(item.transform?.[5]||0);let row=grouped.find(x=>Math.abs(x.y-y)<=3);if(!row){row={y,parts:[]};grouped.push(row);}row.parts.push({x:item.transform?.[4]||0,text:item.str});}
+    grouped.sort((a,b)=>b.y-a.y);
+    pageText=grouped.map(r=>r.parts.sort((a,b)=>a.x-b.x).map(x=>x.text).join(' ')).join('\n');
+   }
+  }catch(pageTextError){console.warn('PDF text layer unavailable on page',p,pageTextError);}
+  pages.push(pageText);
+  if(pageText.replace(/\s/g,'').length<18)needsOcr.push(p);
  }
  let textOut=pages.join('\n');
- if(ocrNeeded||textOut.replace(/\s/g,'').length<40){
+ if(needsOcr.length||textOut.replace(/\s/g,'').length<40){
   const ocr=await getOcr();let recognized=[];
-  for(let p=1;p<=pdf.numPages;p++){
-   progress('الـ PDF ممسوح ضوئياً: قراءة الصفحة '+p+' عبر OCR...');
+  const targets=needsOcr.length?needsOcr:Array.from({length:pdf.numPages},(_,i)=>i+1);
+  for(const p of targets){
+   progress('الـ PDF يحتاج قراءة بالصورة: الصفحة '+p+'...');
    const pg=await pdf.getPage(p),viewport=pg.getViewport({scale:2});
    const cv=document.createElement('canvas');cv.width=Math.ceil(viewport.width);cv.height=Math.ceil(viewport.height);
    await pg.render({canvasContext:cv.getContext('2d'),viewport}).promise;
-   recognized.push(await ocr(prepareOcrCanvas(cv),v=>progress('تحليل الصفحة '+p+': '+v+'%')));
+   const pageOcr=await ocr(prepareOcrCanvas(cv),v=>progress('تحليل الصفحة '+p+': '+v+'%'));
+   recognized.push({page:p,text:pageOcr});
   }
-  const ocrText=recognized.join('\n');
-  if(ocrText.replace(/\s/g,'').length>textOut.replace(/\s/g,'').length)textOut=ocrText;
+  for(const item of recognized)if(item.text&&item.text.trim())pages[item.page-1]=item.text;
+  textOut=pages.join('\n');
  }
  return textOut;
 }
-async function loadImage(file,progress){return readImageSource(await createImageBitmap(file),progress);}
+async function loadImage(file,progress){
+ let bitmap=null;
+ if('createImageBitmap' in window){
+  try{bitmap=await createImageBitmap(file);}catch(e){console.warn('createImageBitmap fallback:',e);}
+ }
+ if(bitmap)return readImageSource(bitmap,progress);
+ const url=URL.createObjectURL(file);
+ try{
+  const img=await new Promise((resolve,reject)=>{
+   const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('تعذر فتح الصورة. جرّب JPG أو PNG واضحة.'));image.src=url;
+  });
+  return await readImageSource(img,progress);
+ }finally{URL.revokeObjectURL(url);}
+}
 function fill(text){
  const normalized=(text||'').replace(/[\u00a0\u202f]/g,' ').replace(/[：]/g,':').replace(/[‐‑–—]/g,'-');
  const lines=normalized.split(/\r?\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1);
