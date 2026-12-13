@@ -28,6 +28,68 @@ table{width:100%;border-collapse:collapse;background:white;min-width:650px}th,td
 footer{text-align:center;color:#75858a;padding:24px;font-size:12px}
 @media(max-width:600px){header{padding:15px}main{padding:10px}.brand h1{font-size:18px}.logo{width:52px;height:52px}h2{font-size:23px}.toolbar button{flex:1 1 42%;font-size:13px;padding:11px 6px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+/* Shared cloud sync: local data is retained and merged with the shared workspace. */
+(()=> {
+ const SUPABASE_URL="https://uybfqglsznfqtzeaclen.supabase.co";
+ const SUPABASE_KEY="sb_publishable_eSQEBN8grt2DKu80wb_ViA_7jyag4kt";
+ const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+ let remoteReady=false, syncing=false;
+ const status=document.getElementById("syncStatus");
+ const say=(s)=>{if(status)status.textContent=s;};
+ const stable=x=>JSON.stringify(x);
+ function mergeArrays(a,b,keyFn){
+  const m=new Map();
+  [...(b||[]),...(a||[])].forEach(x=>m.set(keyFn(x),x));
+  return [...m.values()];
+ }
+ function mergeState(local,remote){
+  const l=local||{contracts:[],records:[],sphera:[]},r=remote||{contracts:[],records:[],sphera:[]};
+  return {
+   ...r,...l,
+   contracts:mergeArrays(l.contracts,r.contracts,x=>String(x.name||"")+"|"+String(x.company||"")),
+   records:mergeArrays(l.records,r.records,stable),
+   sphera:mergeArrays(l.sphera,r.sphera,stable)
+  };
+ }
+ async function pushPull(){
+  if(!client||!navigator.onLine||!client.auth.getSession||syncing)return;
+  const {data:{session}}=await client.auth.getSession();
+  if(!session){remoteReady=false;say("يلزم تسجيل الدخول للمزامنة المشتركة.");return;}
+  syncing=true;
+  try{
+   const {data,error}=await client.from("zakary_app_state").select("payload").eq("id","henkel-main").maybeSingle();
+   if(error)throw error;
+   const merged=mergeState(state,data?.payload);
+   state=merged;
+   localStorage.setItem("zakaryDemo",JSON.stringify(state));
+   const {error:upErr}=await client.from("zakary_app_state").upsert({id:"henkel-main",payload:state,updated_at:new Date().toISOString()},{onConflict:"id"});
+   if(upErr)throw upErr;
+   remoteReady=true;localStorage.removeItem("zakarySyncPending");
+   renderAll();say("تمت المزامنة");
+  }catch(e){localStorage.setItem("zakarySyncPending","1");say("تعذر الاتصال بالخادم: "+(e.message||"تحقق من إعداد قاعدة البيانات والصلاحيات."));}
+  finally{syncing=false;}
+ }
+ window.zakaryQueueSync=()=>{if(!remoteReady){localStorage.setItem("zakarySyncPending","1");return;}clearTimeout(window.zakarySyncTimer);window.zakarySyncTimer=setTimeout(pushPull,1200);};
+ document.getElementById("syncLogin")?.addEventListener("click",async()=>{
+  const email=document.getElementById("syncEmail").value.trim(),password=document.getElementById("syncPassword").value;
+  if(!email||!password){say("أدخل البريد الإلكتروني وكلمة المرور");return;}
+  if(!client){say("تعذر تحميل خدمة الاتصال");return;}
+  say("جارٍ تسجيل الدخول...");
+  const {error}=await client.auth.signInWithPassword({email,password});
+  if(error){say(error.message);return;}
+  say("تم تسجيل الدخول");await pushPull();
+ });
+ document.getElementById("syncNow")?.addEventListener("click",pushPull);
+ document.getElementById("syncLogout")?.addEventListener("click",async()=>{
+  if(client)await client.auth.signOut();remoteReady=false;say("تم تسجيل الخروج");
+ });
+ window.addEventListener("online",pushPull);
+ client?.auth.onAuthStateChange((event,session)=>{if(session){setTimeout(pushPull,0);}else{remoteReady=false;}});
+ if(client){client.auth.getSession().then(({data})=>{if(data.session)pushPull();});}
+})();
+
+</script>
 </head>
 <body>
 <header>
@@ -100,7 +162,7 @@ footer{text-align:center;color:#75858a;padding:24px;font-size:12px}
 <div class="panel"><h3>ETAT TOTAL SPHERA ESM</h3><div class="grid" id="spTotal"></div></div>
 </section>
 
-<section id="settings" class="page hidden"><h2>الإعدادات</h2><div class="panel"><h3>اللغة الشخصية للتطبيق</h3><select id="language"><option>العربية</option><option>Français</option><option>English</option></select><button class="soft" style="margin-top:10px" id="saveLanguage">حفظ اللغة المختارة</button><h3>إعدادات إضافية</h3><div class="actions"><button id="backup">النسخ الاحتياطي واسترجاع البيانات</button><button id="syncInfo">إعدادات المزامنة</button><button id="about">حول التطبيق</button></div><p class="hint" id="settingsMsg">هذه نسخة تجريبية تعمل داخل المتصفح وتحفظ بياناتها محلياً على الجهاز الحالي.</p></div></section>
+<section id="settings" class="page hidden"><h2>الإعدادات</h2><div class="panel"><h3>اللغة الشخصية للتطبيق</h3><select id="language"><option>العربية</option><option>Français</option><option>English</option></select><button class="soft" style="margin-top:10px" id="saveLanguage">حفظ اللغة المختارة</button><h3>إعدادات إضافية</h3><div class="actions"><button id="backup">النسخ الاحتياطي واسترجاع البيانات</button><button id="syncInfo">إعدادات المزامنة</button><button id="about">حول التطبيق</button></div><p class="hint" id="settingsMsg">هذه نسخة تجريبية تعمل داخل المتصفح وتحفظ بياناتها محلياً على الجهاز الحالي.</p></div><div class="panel"><h3>مزامنة الهاتف والحاسوب</h3><p class="hint">المزامنة المشتركة تحافظ على البيانات المحلية وتدمج السجلات مع بيانات الخادم.</p><div class="formgrid"><div><label>البريد الإلكتروني</label><input id="syncEmail" type="email" autocomplete="username"></div><div><label>كلمة المرور</label><input id="syncPassword" type="password" autocomplete="current-password"></div></div><div class="actions"><button class="primary" id="syncLogin">تسجيل الدخول والمزامنة</button><button id="syncNow">مزامنة الآن</button><button class="danger" id="syncLogout">تسجيل الخروج</button></div><p class="hint" id="syncStatus">يلزم تسجيل الدخول للمزامنة المشتركة.</p></div></section>
 </main>
 <footer>HENKEL ZAKARY GRD • نسخة تجريبية أولية للمعاينة — البيانات تحفظ محلياً في هذا المتصفح</footer>
 <div id="modal" class="modal hidden"><div class="modalbox"><div class="section-title"><h3 id="modalTitle">إدارة العقود</h3><button id="closeModal">✕</button></div><div id="modalContent"></div></div></div>
@@ -207,6 +269,22 @@ renderAll();
  "البيانات تحفظ محلياً في هذا المتصفح":["Data is stored locally in this browser","Les données sont stockées localement dans ce navigateur"]
 
  };
+ Object.assign(dict,{
+ "مزامنة الهاتف والحاسوب":["Phone and PC sync","Synchronisation téléphone et PC"],
+ "البريد الإلكتروني":["Email address","Adresse e-mail"],
+ "كلمة المرور":["Password","Mot de passe"],
+ "تسجيل الدخول والمزامنة":["Sign in and sync","Connexion et synchronisation"],
+ "تسجيل الخروج":["Sign out","Déconnexion"],
+ "مزامنة الآن":["Sync now","Synchroniser maintenant"],
+ "حالة الاتصال":["Connection status","État de connexion"],
+ "أدخل البريد الإلكتروني وكلمة المرور":["Enter email and password","Saisissez l'adresse e-mail et le mot de passe"],
+ "تم تسجيل الدخول":["Signed in","Connexion réussie"],
+ "تمت المزامنة":["Sync completed","Synchronisation terminée"],
+ "لا يوجد اتصال بالإنترنت؛ ستبقى البيانات محفوظة على هذا الجهاز حتى عودة الاتصال.":["Offline; data remains saved on this device until the connection returns.","Hors ligne ; les données restent enregistrées sur cet appareil jusqu'au retour de la connexion."],
+ "تعذر الاتصال بالخادم":["Could not connect to server","Connexion au serveur impossible"],
+ "يلزم تسجيل الدخول للمزامنة المشتركة.":["Sign in is required for shared sync.","La connexion est requise pour la synchronisation partagée."],
+ "المزامنة المشتركة تحافظ على البيانات المحلية وتدمج السجلات مع بيانات الخادم.":["Shared sync preserves local data and merges records with server data.","La synchronisation partagée conserve les données locales et fusionne les registres avec le serveur."]
+});
  const originalSave=document.getElementById('saveLanguage');
  const langSelect=document.getElementById('language');
  function translate(){
