@@ -412,8 +412,8 @@ function fill(text){
  document.getElementById('scStart').value=toDate(dates[0]);document.getElementById('scEnd').value=toDate(dates[1]);
  const body=document.getElementById('scLines');body.innerHTML='';
  const candidates=[];
- const wasteHint=/(?:cartons?|papier|plast(?:ique)?|film|big\\s*bags?|f[uû]ts?|barils?|bois|palettes?|m[eé]tal|ferraille|aluminium|acier|verre|cuivre|inox|emballages?|huiles?|boues|pneus?|batteries|textile|كرتون|ورق|بلاستيك|أكياس|براميل|خشب|منصات|معادن|حديد|زجاج|نحاس|زيوت|حمأة)/iu;
- const priceRx=/(\\d{1,7}(?:[ .]\\d{3})*(?:[,.]\\d{1,3})?)\\s*(?:DA\\b|DZD|دج|EUR|€)/iu;
+ const wasteHint=/(?:cartons?|papier|plast(?:ique)?|film|big\s*bags?|f[uû]ts?|barils?|bois|palettes?|m[eé]tal|ferraille|aluminium|acier|verre|cuivre|inox|emballages?|huiles?|boues|pneus?|batteries|textile|كرتون|ورق|بلاستيك|أكياس|براميل|خشب|منصات|معادن|حديد|زجاج|نحاس|زيوت|حمأة)/iu;
+ const priceRx=/(\d{1,7}(?:[ .]\d{3})*(?:[,.]\d{1,3})?)\s*(?:DA\b|DZD|دج|EUR|€)/iu;
  const candidates=[];
  const used=new Set();
  for(let i=0;i<lines.length;i++){
@@ -427,14 +427,14 @@ function fill(text){
      priceMatch=combined.match(priceRx);
    }
    if(!priceMatch)continue;
-   let raw=priceMatch[1].replace(/\\s/g,'');
-   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\\./g,'').replace(',','.'):raw.replace(/,/g,'');
+   let raw=priceMatch[1].replace(/\s/g,'');
+   if(raw.includes(',')&&raw.includes('.'))raw=raw.lastIndexOf(',')>raw.lastIndexOf('.')?raw.replace(/\./g,'').replace(',','.'):raw.replace(/,/g,'');
    else raw=raw.replace(',','.');
    const price=Number(raw);
    if(!Number.isFinite(price)||price<0||price>1e9)continue;
-   let desc=source.replace(/^\\s*(?:\\d{1,3}[.)-]\\s*)/,'').replace(/[|;:,\\s-]+$/,'').trim();
-   if(desc.length<3||!/[\\p{L}]{3,}/u.test(desc)||!wasteHint.test(desc))continue;
-   const unitMatch=combined.match(/(?:\\/\\s*)?(kg|kgs|كغ|كيلوغرام|tonne|tonnes|ton|طن|t\\b|unité|unites|وحدة|وحدات)/iu);
+   let desc=source.replace(/^\s*(?:\d{1,3}[.)-]\s*)/,'').replace(/[|;:,\s-]+$/,'').trim();
+   if(desc.length<3||!/[\p{L}]{3,}/u.test(desc)||!wasteHint.test(desc))continue;
+   const unitMatch=combined.match(/(?:\/\s*)?(kg|kgs|كغ|كيلوغرام|tonne|tonnes|ton|طن|t\b|unité|unites|وحدة|وحدات)/iu);
    const unit=unitMatch?(unitMatch[1].toLowerCase().includes('un')||/وحد/.test(unitMatch[1])?'دج/وحدة':unitMatch[1].toLowerCase().startsWith('t')||/طن|ton/.test(unitMatch[1])?'دج/طن':'دج/كغ'):'غير محدد';
    const key=desc.toLowerCase()+'|'+price+'|'+unit;
    if(!used.has(key)){used.add(key);candidates.push({desc,price,unit,source:combined});}
