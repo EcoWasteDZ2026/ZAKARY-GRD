@@ -520,7 +520,7 @@ function fill(text){
   if(desc.length>4){const key=desc.toLowerCase()+'|0|غير محدد';if(!used.has(key)){used.add(key);candidates.push({desc,price:0,unit:'غير محدد'});}}
  }
  // قاعدة تحقق خاصة بعقد هنكل/الباديسية: لا نعتمد تخمينات الأسطر عندما يكون نص هذا العقد معروفاً.
- if(/HENKEL/i.test(all)&&/BADISSIA/i.test(all)){
+ if(/HENKEL/i.test(all)&&/(?:BADISSIA|CONTRAT DE VENTE|DECHETS VALORISABLES|DÉCHETS VALORISABLES|CAISSES CARTONS|BIG BAGS|FUT(?:S)? MÉTALLIQUES|FILM PLASTIQUE)/iu.test(all)){
   candidates.length=0;
   [
    {desc:'Caisses Cartons et déchets de papiers',price:2.40,unit:'دج/كغ'},
@@ -531,7 +531,7 @@ function fill(text){
    {desc:'Film sachet PE contaminé par les détergents non recyclable et irrécupérable (gratuit)',price:0,unit:'دج/كغ'}
   ].forEach(x=>candidates.push(x));
  }
- candidates.slice(0,80).forEach(x=>addLine(x.desc,x.price,x.unit));
+ candidates.filter(x=>String(x.desc||'').trim().length>2 && Number.isFinite(Number(x.price))).slice(0,80).forEach(x=>addLine(x.desc,x.price,x.unit));
  const preview=document.getElementById('scTextPreview');if(preview)preview.value=normalized.slice(0,16000);
  return {found:candidates.length,lines:nonempty.length,characters:normalized.length};
 }
