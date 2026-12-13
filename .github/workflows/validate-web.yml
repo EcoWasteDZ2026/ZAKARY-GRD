@@ -1,7 +1,7 @@
 name: Validate ZAKARY GRD Web App
 on:
   push:
-    branches: [preserve-approved-vertical-base]
+    branches: [preserve-approved-vertical-base, feature/supabase-offline-sync]
     paths: ['web-app/**', 'scripts/validate-web.mjs', '.github/workflows/validate-web.yml']
   pull_request:
     branches: [main]
