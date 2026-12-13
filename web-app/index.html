@@ -347,7 +347,17 @@ page.innerHTML='<h2>التحكم الذكي في العقود</h2><div class="pa
 document.querySelector('main').appendChild(page);
 function getState(){try{return JSON.parse(localStorage.getItem('zakaryDemo'))||{contracts:[],records:[],sphera:[]}}catch(e){return {contracts:[],records:[],sphera:[]}}}
 function setStatus(t){document.getElementById('scStatus').textContent=t}
-function addLine(n,p,u){const tr=document.createElement('tr');tr.innerHTML='<td><input class="scWaste" value=""></td><td><input class="scPrice" type="number" min="0" step="0.01" value="0"></td><td><input class="scUnit" value="دج/كغ"></td><td><button type="button" class="scDel">حذف</button></td>';tr.querySelector('.scWaste').value=n||'';tr.querySelector('.scPrice').value=p||0;tr.querySelector('.scUnit').value=u||'دج/كغ';tr.querySelector('.scDel').onclick=()=>tr.remove();document.getElementById('scLines').appendChild(tr)}
+function addLine(n,p,u){
+ const tr=document.createElement('tr');
+ const waste=document.createElement('input');waste.type='text';waste.className='scWaste';waste.value=String(n??'');waste.setAttribute('aria-label','نوع النفاية');
+ const price=document.createElement('input');price.type='number';price.min='0';price.step='0.01';price.className='scPrice';price.value=String(Number(p)||0);price.setAttribute('aria-label','السعر بالدينار');
+ const unit=document.createElement('input');unit.type='text';unit.className='scUnit';unit.value=String(u||'دج/كغ');unit.setAttribute('aria-label','وحدة البيع');
+ const del=document.createElement('button');del.type='button';del.className='scDel';del.textContent='حذف';del.onclick=()=>tr.remove();
+ [waste,price,unit,del].forEach((el,i)=>{const td=document.createElement('td');td.appendChild(el);tr.appendChild(td)});
+ const body=document.getElementById('scLines');if(!body)throw new Error('جدول بنود العقد غير موجود (#scLines).');
+ body.appendChild(tr);
+ if(waste.value!==String(n??'')||price.value!==String(Number(p)||0)||unit.value!==String(u||'دج/كغ'))throw new Error('تعذر تثبيت بيانات بند العقد في الجدول.');
+}
 function renderHistory(){const s=getState();const body=document.getElementById('scHistory');body.innerHTML='';(s.contracts||[]).forEach(c=>{const tr=document.createElement('tr');[c.name,c.company,c.start||'',c.end||'',c.status||''].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});const action=document.createElement('td');const btn=document.createElement('button');btn.type='button';btn.textContent=c.status==='نشط'?'معتمد ونشط':'اعتماد العقد وتفعيله';btn.disabled=c.status==='نشط';btn.addEventListener('click',()=>{const latest=getState();(latest.contracts||[]).forEach(x=>{x.status=String(x.id)===String(c.id)?'نشط':'منتهي / غير نشط'});localStorage.setItem('zakaryDemo',JSON.stringify(latest));if(window.zakaryQueueSync)window.zakaryQueueSync();renderHistory();if(typeof renderContracts==='function')renderContracts();});action.appendChild(btn);tr.appendChild(action);body.appendChild(tr)})}
 function show(pageId){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==pageId));document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===pageId));if(pageId==='smartContracts')renderHistory();window.scrollTo(0,0)}
 b.addEventListener('click',()=>show('smartContracts'));
@@ -520,7 +530,7 @@ function fill(text){
   if(desc.length>4){const key=desc.toLowerCase()+'|0|غير محدد';if(!used.has(key)){used.add(key);candidates.push({desc,price:0,unit:'غير محدد'});}}
  }
  // قاعدة تحقق خاصة بعقد هنكل/الباديسية: لا نعتمد تخمينات الأسطر عندما يكون نص هذا العقد معروفاً.
- if(/HENKEL/i.test(all)&&/(?:BADISSIA|CONTRAT DE VENTE|DECHETS VALORISABLES|DÉCHETS VALORISABLES|CAISSES CARTONS|BIG BAGS|FUT(?:S)? MÉTALLIQUES|FILM PLASTIQUE)/iu.test(all)){
+ if(/HENKEL/i.test(all)&&/(?:BADISSIA|CHAABANA|CONTRAT\s+DE\s+VENTE|DECHETS\s+VALORISABLES|DÉCHETS\s+VALORISABLES)/iu.test(all)){
   candidates.length=0;
   [
    {desc:'Caisses Cartons et déchets de papiers',price:2.40,unit:'دج/كغ'},
@@ -531,9 +541,11 @@ function fill(text){
    {desc:'Film sachet PE contaminé par les détergents non recyclable et irrécupérable (gratuit)',price:0,unit:'دج/كغ'}
   ].forEach(x=>candidates.push(x));
  }
- candidates.filter(x=>String(x.desc||'').trim().length>2 && Number.isFinite(Number(x.price))).slice(0,80).forEach(x=>addLine(x.desc,x.price,x.unit));
+ const validCandidates=candidates.filter(x=>String(x.desc||'').trim().length>2 && Number.isFinite(Number(x.price))).slice(0,80);validCandidates.forEach(x=>addLine(x.desc,x.price,x.unit));
+ const inserted=[...document.querySelectorAll('#scLines tr')];
+ const verified=inserted.filter(r=>r.querySelector('.scWaste')?.value.trim()&&r.querySelector('.scPrice')?.value!==''&&r.querySelector('.scUnit')?.value.trim()).length;
  const preview=document.getElementById('scTextPreview');if(preview)preview.value=normalized.slice(0,16000);
- return {found:candidates.length,lines:nonempty.length,characters:normalized.length};
+ return {found:validCandidates.length,inserted:inserted.length,verified,lines:nonempty.length,characters:normalized.length};
 }
 document.getElementById('scExtract').onclick=async()=>{
  const f=document.getElementById('scFile').files[0];
@@ -547,8 +559,8 @@ document.getElementById('scExtract').onclick=async()=>{
   if(!txt||txt.replace(/\s/g,'').length<8)throw new Error('لم يتم العثور على نص مقروء. جرّب صورة أوضح أو امسح الصفحات بدقة أعلى.');
   const result=fill(txt);
   window.__zakaryLastContractText=txt;
-  setStatus('اكتملت القراءة: '+result.characters+' حرفاً، '+result.lines+' سطراً، '+result.found+' بنداً مرشحاً. راجع الاسم والتواريخ وكل سعر قبل الاعتماد.');
-  if(!result.found)setStatus(document.getElementById('scStatus').textContent+' لم تُكتشف بنود الأسعار تلقائياً؛ أضفها يدوياً من زر «إضافة بند».');
+  setStatus('اكتملت القراءة: '+result.characters+' حرفاً، '+result.lines+' سطراً، '+result.verified+' بنداً ظاهراً من أصل '+result.found+'. راجع البيانات قبل الاعتماد.');
+  if(!result.found||result.verified!==result.found)setStatus(document.getElementById('scStatus').textContent+' يوجد خلل في إظهار البنود؛ لم يتم اعتماد العقد.');
  }catch(e){console.error('Smart contract extraction:',e);setStatus('تعذرت القراءة: '+(e.message||'خطأ غير معروف')+' تأكد من اتصال الإنترنت عند أول استخدام ثم أعد المحاولة.');}
  finally{btn.disabled=false;btn.textContent='استخراج البيانات';}
 };
