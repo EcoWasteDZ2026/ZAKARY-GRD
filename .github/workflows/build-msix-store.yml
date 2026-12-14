@@ -1,139 +1,100 @@
 name: Build ZAKARY GRD MSIX for Microsoft Store
-
 on:
   push:
-    branches:
-      - feature/windows-desktop-release-review
-    paths:
-      - ".github/workflows/build-msix-store.yml"
-      - "windows_app/**"
-      - "web-app/**"
-      - "scripts/validate-web.mjs"
+    branches: [feature/windows-desktop-release-review]
+    paths: [".github/workflows/build-msix-store.yml", "windows_app/**", "web-app/**", "scripts/validate-web.mjs"]
   workflow_dispatch:
-
+    inputs:
+      package_name: {description: "Partner Center Package Identity", required: true, default: "ZakaryGRD.ZAKARYGRD", type: string}
+      publisher: {description: "Partner Center Publisher", required: true, default: "CN=8477C41C-EEBB-478D-A29C-F7B80B27F440", type: string}
+      publisher_display_name: {description: "Partner Center Publisher Display Name", required: true, default: "ZAKARY GRD", type: string}
+      display_name: {description: "Reserved Store app name", required: true, default: "ZAKARY GRD", type: string}
+      version: {description: "Four-part version", required: true, default: "1.0.0.0", type: string}
 permissions:
   contents: read
-
 jobs:
   build-msix:
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Validate web application
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Validate web app
         run: node scripts/validate-web.mjs
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           architecture: "x64"
-
-      - name: Install build dependencies
+      - name: Install dependencies
         run: python -m pip install --upgrade pyinstaller pywebview pillow
-
-      - name: Validate and prepare application
+      - name: Prepare app assets
         shell: pwsh
         run: |
           python -m py_compile windows_app/main.py windows_app/make_icon.py windows_app/make_msix_assets.py
           python windows_app/make_icon.py
           python windows_app/make_msix_assets.py
-
-      - name: Build Windows desktop executable
+      - name: Build desktop executable
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean --windowed --onefile --name "ZAKARY-GRD" --icon "windows_app/zakary.ico" --add-data "web-app;web-app" --collect-all webview --collect-all clr_loader windows_app/main.py
-          if (!(Test-Path "dist/ZAKARY-GRD.exe")) { throw "Windows executable was not created." }
-          if ((Get-Item "dist/ZAKARY-GRD.exe").Length -lt 1000000) { throw "Windows executable is unexpectedly small." }
-
-      - name: Validate Partner Center identity
+          if (!(Test-Path "dist/ZAKARY-GRD.exe")) { throw "EXE build failed." }
+          if ((Get-Item "dist/ZAKARY-GRD.exe").Length -lt 1000000) { throw "EXE is unexpectedly small." }
+      - name: Validate package identity
         shell: pwsh
         env:
-          PACKAGE_NAME: ZakaryGRD.ZAKARYGRD
-          PUBLISHER: CN=8477C41C-EEBB-478D-A29C-F7B80B27F440
-          PACKAGE_VERSION: 1.0.0.0
+          PACKAGE_NAME: ${{ inputs.package_name || 'ZakaryGRD.ZAKARYGRD' }}
+          PUBLISHER: ${{ inputs.publisher || 'CN=8477C41C-EEBB-478D-A29C-F7B80B27F440' }}
+          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name || 'ZAKARY GRD' }}
+          DISPLAY_NAME: ${{ inputs.display_name || 'ZAKARY GRD' }}
+          PACKAGE_VERSION: ${{ inputs.version || '1.0.0.0' }}
         run: |
-          if ($env:PACKAGE_NAME -notmatch '^[A-Za-z0-9.-]{3,50}$' -or $env:PACKAGE_NAME.EndsWith('.')) { throw "Invalid package identity name." }
-          if ($env:PUBLISHER -notmatch '^CN=.+') { throw "Invalid Partner Center Publisher identity." }
+          if ($env:PACKAGE_NAME -notmatch '^[A-Za-z0-9.-]{3,50}$' -or $env:PACKAGE_NAME.EndsWith('.')) { throw "Invalid package identity." }
+          if ($env:PUBLISHER -notmatch '^CN=.+') { throw "Invalid Partner Center Publisher." }
           if ($env:PACKAGE_VERSION -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Version must have four numeric parts." }
-
-      - name: Create MSIX package manifest
+          foreach ($p in $env:PACKAGE_VERSION.Split('.')) { if ([int]$p -gt 65535) { throw "Version part exceeds 65535." } }
+          if ([string]::IsNullOrWhiteSpace($env:PUBLISHER_DISPLAY_NAME) -or [string]::IsNullOrWhiteSpace($env:DISPLAY_NAME)) { throw "Display names cannot be empty." }
+      - name: Stage files and generate manifest
         shell: pwsh
         env:
-          PACKAGE_NAME: ZakaryGRD.ZAKARYGRD
-          PUBLISHER: CN=8477C41C-EEBB-478D-A29C-F7B80B27F440
-          PUBLISHER_DISPLAY_NAME: ZAKARY GRD
-          DISPLAY_NAME: ZAKARY GRD
-          PACKAGE_VERSION: 1.0.0.0
+          PACKAGE_NAME: ${{ inputs.package_name || 'ZakaryGRD.ZAKARYGRD' }}
+          PUBLISHER: ${{ inputs.publisher || 'CN=8477C41C-EEBB-478D-A29C-F7B80B27F440' }}
+          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name || 'ZAKARY GRD' }}
+          DISPLAY_NAME: ${{ inputs.display_name || 'ZAKARY GRD' }}
+          PACKAGE_VERSION: ${{ inputs.version || '1.0.0.0' }}
         run: |
-          function XmlEscape([string]$value) { return [System.Security.SecurityElement]::Escape($value) }
-          $name = XmlEscape $env:PACKAGE_NAME
-          $publisher = XmlEscape $env:PUBLISHER
-          $publisherDisplay = XmlEscape $env:PUBLISHER_DISPLAY_NAME
-          $display = XmlEscape $env:DISPLAY_NAME
-          $version = $env:PACKAGE_VERSION
-          New-Item -ItemType Directory -Force -Path "msix-package/Assets" | Out-Null
+          function X([string]$s) { [System.Security.SecurityElement]::Escape($s) }
+          New-Item -ItemType Directory -Force "msix-package/Assets" | Out-Null
           Copy-Item "dist/ZAKARY-GRD.exe" "msix-package/ZAKARY-GRD.exe"
-          $manifest = @"
+          foreach ($f in @("Square44x44Logo.png","Square150x150Logo.png","Square310x310Logo.png","StoreLogo.png")) { if (!(Test-Path "msix-package/Assets/$f")) { throw "Missing $f" } }
+          $n=X $env:PACKAGE_NAME; $p=X $env:PUBLISHER; $pd=X $env:PUBLISHER_DISPLAY_NAME; $d=X $env:DISPLAY_NAME; $v=$env:PACKAGE_VERSION
+          $m=@"
           <?xml version="1.0" encoding="utf-8"?>
-          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-                   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-                   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-                   IgnorableNamespaces="uap rescap">
-            <Identity Name="$name" Publisher="$publisher" Version="$version" ProcessorArchitecture="x64" />
-            <Properties>
-              <DisplayName>$display</DisplayName>
-              <PublisherDisplayName>$publisherDisplay</PublisherDisplayName>
-              <Logo>Assets\StoreLogo.png</Logo>
-            </Properties>
-            <Resources>
-              <Resource Language="en-us" />
-            </Resources>
-            <Dependencies>
-              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
-            </Dependencies>
-            <Capabilities>
-              <rescap:Capability Name="runFullTrust" />
-            </Capabilities>
-            <Applications>
-              <Application Id="App" Executable="ZAKARY-GRD.exe" EntryPoint="Windows.FullTrustApplication">
-                <uap:VisualElements DisplayName="$display"
-                                    Description="Industrial waste management and recovery"
-                                    BackgroundColor="transparent"
-                                    Square150x150Logo="Assets\Square150x150Logo.png"
-                                    Square44x44Logo="Assets\Square44x44Logo.png" />
-              </Application>
-            </Applications>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
+            <Identity Name="$n" Publisher="$p" Version="$v" ProcessorArchitecture="x64" />
+            <Properties><DisplayName>$d</DisplayName><PublisherDisplayName>$pd</PublisherDisplayName><Logo>Assets\StoreLogo.png</Logo></Properties>
+            <Resources><Resource Language="en-us" /></Resources>
+            <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" /></Dependencies>
+            <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+            <Applications><Application Id="App" Executable="ZAKARY-GRD.exe" EntryPoint="Windows.FullTrustApplication"><uap:VisualElements DisplayName="$d" Description="Industrial waste management and recovery" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" /></Application></Applications>
           </Package>
           "@
-          $manifestPath = Join-Path (Get-Location) "msix-package/AppxManifest.xml"
-          [System.IO.File]::WriteAllText($manifestPath, $manifest, [System.Text.UTF8Encoding]::new($false))
-          [xml]$check = Get-Content $manifestPath -Raw
-          if ($check.Package.Identity.Name -ne $env:PACKAGE_NAME) { throw "Manifest identity verification failed." }
-          if ($check.Package.Identity.Publisher -ne $env:PUBLISHER) { throw "Manifest publisher verification failed." }
-
+          $mp="msix-package/AppxManifest.xml"
+          [IO.File]::WriteAllText((Join-Path (Get-Location) $mp),$m,[Text.UTF8Encoding]::new($false))
+          [xml]$z=Get-Content $mp -Raw
+          if ($z.Package.Identity.Name -ne $env:PACKAGE_NAME -or $z.Package.Identity.Publisher -ne $env:PUBLISHER) { throw "Manifest identity mismatch." }
       - name: Pack and verify MSIX
         shell: pwsh
         run: |
-          $sdkRoot = Join-Path "${env:ProgramFiles(x86)}" "Windows Kits/10/bin"
-          $makeAppx = Get-ChildItem $sdkRoot -Filter MakeAppx.exe -Recurse | Where-Object { $_.FullName -match '\\x64\\MakeAppx.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1
-          if (!$makeAppx) { throw "Windows SDK MakeAppx.exe was not found." }
-          & $makeAppx.FullName pack /d "msix-package" /p "dist/ZAKARY-GRD-Store-x64.msix" /o
-          if ($LASTEXITCODE -ne 0) { throw "MakeAppx packaging failed." }
-          New-Item -ItemType Directory -Force -Path "msix-verify" | Out-Null
-          & $makeAppx.FullName unpack /p "dist/ZAKARY-GRD-Store-x64.msix" /d "msix-verify" /o
-          if ($LASTEXITCODE -ne 0) { throw "MSIX package verification failed." }
-          if (!(Test-Path "msix-verify/AppxManifest.xml") -or !(Test-Path "msix-verify/ZAKARY-GRD.exe")) { throw "MSIX verification is missing required files." }
-          "MSIX package created and unpack-verified. Microsoft Store signing occurs during Store processing." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-
-      - name: Upload Microsoft Store MSIX package
-        uses: actions/upload-artifact@v4
+          $sdk=Join-Path "${env:ProgramFiles(x86)}" "Windows Kits/10/bin"
+          $tool=Get-ChildItem $sdk -Filter MakeAppx.exe -Recurse | Where-Object { $_.FullName -match '\\x64\\MakeAppx.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$tool) { throw "MakeAppx.exe not found." }
+          & $tool.FullName pack /d "msix-package" /p "dist/ZAKARY-GRD-Store-x64.msix" /o
+          if ($LASTEXITCODE -ne 0) { throw "MSIX pack failed." }
+          New-Item -ItemType Directory -Force "msix-verify" | Out-Null
+          & $tool.FullName unpack /p "dist/ZAKARY-GRD-Store-x64.msix" /d "msix-verify" /o
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path "msix-verify/AppxManifest.xml") -or !(Test-Path "msix-verify/ZAKARY-GRD.exe")) { throw "MSIX verification failed." }
+          "MSIX packed and unpack-verified; Store signing occurs during Microsoft Store processing." | Out-File $env:GITHUB_STEP_SUMMARY -Append
+      - uses: actions/upload-artifact@v4
         with:
           name: ZAKARY-GRD-MSIX-Store-x64
           path: dist/ZAKARY-GRD-Store-x64.msix
