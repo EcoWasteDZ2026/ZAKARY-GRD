@@ -1,23 +1,35 @@
 name: Build ZAKARY GRD MSIX for Microsoft Store
 
 on:
+  push:
+    branches:
+      - feature/windows-desktop-release-review
+    paths:
+      - ".github/workflows/build-msix-store.yml"
+      - "windows_app/**"
+      - "web-app/**"
+      - "scripts/validate-web.mjs"
   workflow_dispatch:
     inputs:
       package_name:
         description: "Partner Center Package/Identity Name (exact value)"
         required: true
+        default: "ZakaryGRD.ZAKARYGRD"
         type: string
       publisher:
         description: "Partner Center Publisher (exact value, e.g. CN=...)"
         required: true
+        default: "CN=8477C41C-EEBB-478D-A29C-F7B80B27F440"
         type: string
       publisher_display_name:
         description: "Partner Center Publisher Display Name (exact value)"
         required: true
+        default: "ZAKARY GRD"
         type: string
       display_name:
         description: "Reserved Microsoft Store app name"
         required: true
+        default: "ZAKARY GRD"
         type: string
       version:
         description: "Four-part package version"
@@ -69,11 +81,11 @@ jobs:
       - name: Validate Partner Center identity inputs
         shell: pwsh
         env:
-          PACKAGE_NAME: ${{ inputs.package_name }}
-          PUBLISHER: ${{ inputs.publisher }}
-          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
-          DISPLAY_NAME: ${{ inputs.display_name }}
-          PACKAGE_VERSION: ${{ inputs.version }}
+          PACKAGE_NAME: ${{ inputs.package_name || 'ZakaryGRD.ZAKARYGRD' }}
+          PUBLISHER: ${{ inputs.publisher || 'CN=8477C41C-EEBB-478D-A29C-F7B80B27F440' }}
+          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name || 'ZAKARY GRD' }}
+          DISPLAY_NAME: ${{ inputs.display_name || 'ZAKARY GRD' }}
+          PACKAGE_VERSION: ${{ inputs.version || '1.0.0.0' }}
         run: |
           if ($env:PACKAGE_NAME -notmatch '^[A-Za-z0-9.-]{3,50}
           if ($env:PUBLISHER -notmatch '^CN=.+') { throw "Publisher must be the exact Partner Center Publisher value, beginning with CN=." }
