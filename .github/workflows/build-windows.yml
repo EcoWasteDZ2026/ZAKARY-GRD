@@ -11,14 +11,32 @@ on:
     paths:
       - "windows_app/**"
       - "web-app/**"
+      - "scripts/validate-web.mjs"
       - ".github/workflows/build-windows.yml"
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  validate:
     runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate web app, language settings, offline shell, and JavaScript syntax
+        run: node scripts/validate-web.mjs
+
+  build:
+    needs: validate
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [x86, x64]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,6 +44,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          architecture: ${{ matrix.architecture }}
       - name: Install build dependencies
         run: python -m pip install --upgrade pyinstaller pywebview pillow
       - name: Create Windows application icon
@@ -41,9 +60,9 @@ jobs:
           --collect-all webview
           --collect-all clr_loader
           windows_app/main.py
-      - name: Upload Windows EXE
+      - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
-          name: ZAKARY-GRD-Windows
+          name: ZAKARY-GRD-Windows-${{ matrix.architecture }}
           path: dist/ZAKARY-GRD.exe
           if-no-files-found: error
