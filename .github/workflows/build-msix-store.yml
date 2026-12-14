@@ -99,12 +99,12 @@ jobs:
           $version = $env:PACKAGE_VERSION
           New-Item -ItemType Directory -Force -Path "msix-package/Assets" | Out-Null
           Copy-Item "dist/ZAKARY-GRD.exe" "msix-package/ZAKARY-GRD.exe"
-          Copy-Item "msix-package/Assets/Square44x44Logo.png" "msix-package/Assets/Square44x44Logo.png" -ErrorAction SilentlyContinue
           $manifest = @"
           <?xml version="1.0" encoding="utf-8"?>
           <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
                    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-                   IgnorableNamespaces="uap">
+                   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+                   IgnorableNamespaces="uap rescap">
             <Identity Name="$name" Publisher="$publisher" Version="$version" ProcessorArchitecture="x64" />
             <Properties>
               <DisplayName>$display</DisplayName>
@@ -117,6 +117,9 @@ jobs:
             <Dependencies>
               <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
             </Dependencies>
+            <Capabilities>
+              <rescap:Capability Name="runFullTrust" />
+            </Capabilities>
             <Applications>
               <Application Id="App" Executable="ZAKARY-GRD.exe" EntryPoint="Windows.FullTrustApplication">
                 <uap:VisualElements DisplayName="$display"
